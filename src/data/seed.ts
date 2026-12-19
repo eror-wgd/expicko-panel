@@ -2,8 +2,8 @@ import type { ConfigEntry, LogEntry, SubscriberUser, SysConfig } from '../types'
 
 export const SUPPORT_TG_URL = 'https://t.me/KhodePICKO';
 export const SUPPORT_TG_LABEL = 'support: t.me/KhodePICKO';
-export const GITHUB_REPO_URL = 'https://github.com/eror-wgd/ExPicko-panel';
-export const GITHUB_REPO_SHORT = 'eror-wgd/ExPicko-panel';
+export const GITHUB_REPO_URL = 'https://github.com/eror-wgd/expicko-panel';
+export const GITHUB_REPO_SHORT = 'eror-wgd/expicko-panel';
 
 export const TLS_PORTS = [443, 2053, 2083, 2087, 2096, 8443];
 export const NON_TLS_PORTS = [80, 8080, 8880, 2052, 2082, 2086];
@@ -30,7 +30,8 @@ export const initialSysConfig: SysConfig = {
   tlsFingerprint: 'chrome',
   resolverIp: '1.1.1.1',
   customDnsDoh: 'https://cloudflare-dns.com/dns-query',
-  proxyIps: 'relay-de.expicko.net:443\nrelay-nl.expicko.net:443\nrelay-fi.expicko.net:2053',
+  proxyIps:
+    'relay-de.expicko.net:443#DE-Frankfurt\nrelay-nl.expicko.net:443#NL-Amsterdam\nrelay-fi.expicko.net:2053#FI-Helsinki',
   nat64Prefix: '2606:4700:4700::64',
   includeDirectConfigs: true,
   customDirectRouting: 'geosite:category-ir\ngeoip:ir\ngeoip:private',
@@ -445,8 +446,8 @@ export const initialLogs: LogEntry[] = [
     time: '19:02:26',
     level: 'info',
     source: 'Updater',
-    messageFa: 'مخزن eror-wgd/ExPicko-panel بررسی شد؛ نسخه 4.0.0 روی کلودفلر فعال است.',
-    messageEn: 'Checked eror-wgd/ExPicko-panel; version 4.0.0 is up to date.',
+    messageFa: 'مخزن eror-wgd/expicko-panel بررسی شد؛ نسخه 4.0.0 روی کلودفلر فعال است.',
+    messageEn: 'Checked eror-wgd/expicko-panel; version 4.0.0 is up to date.',
   },
 ];
 
@@ -556,9 +557,9 @@ export const faqItems = [
   {
     id: 'faq-4',
     qFa: 'از کجا بفهمم نسخه جدید ExPICKO Panel منتشر شده؟',
-    aFa: 'آدرس مخزن به‌صورت پیش‌فرض روی eror-wgd/ExPicko-panel تنظیم شده است. اگر آپدیت خودکار فعال باشد، نسخه جدید بدون از دست رفتن اطلاعات D1 بررسی و اعمال می‌شود.',
+    aFa: 'آدرس مخزن به‌صورت پیش‌فرض روی eror-wgd/expicko-panel تنظیم شده است. اگر آپدیت خودکار فعال باشد، نسخه جدید بدون از دست رفتن اطلاعات D1 بررسی و اعمال می‌شود.',
     qEn: 'How do I check for new ExPICKO Panel releases?',
-    aEn: 'The updater points to eror-wgd/ExPicko-panel by default. With Auto-Update enabled, new releases can be verified and deployed without losing D1 subscriber records.',
+    aEn: 'The updater points to eror-wgd/expicko-panel by default. With Auto-Update enabled, new releases can be verified and deployed without losing D1 subscriber records.',
   },
   {
     id: 'faq-5',
@@ -580,14 +581,14 @@ export const changelogEntries = [
       'اضافه‌شدن نمودارهای تعاملی مصرف کل، سهم پروتکل‌ها، ترافیک ساعتی و تاریخچه روزانه.',
       'افزودن نمودار بزرگ مصرف اشتراک در صفحه کاربر همراه با پیش‌بینی اتمام حجم و سهمیه روزانه.',
       'آپدیت ربات تلگرام با دیالوگ‌های تمیز و دکمه‌های رنگی پیشرفته (style: primary / success / danger).',
-      'انتقال آدرس به‌روزرسانی مخزن به github.com/eror-wgd/ExPicko-panel با حفظ کامل بخش پشتیبانی.',
+      'انتقال آدرس به‌روزرسانی مخزن به github.com/eror-wgd/expicko-panel با حفظ کامل بخش پشتیبانی.',
     ],
     notesEn: [
       'Rebuilt Admin Dashboard and Subscriber Portal with dual-theme frosted glass UI.',
       'Added interactive charts for traffic trends, protocol share, hourly load, and daily history.',
       'Added a large hero subscription usage chart with daily quota breakdown for subscribers.',
       'Upgraded Telegram bot dialogs and inline keyboards with colored button styles.',
-      'Updated repository reference to github.com/eror-wgd/ExPicko-panel while preserving support links.',
+      'Updated repository reference to github.com/eror-wgd/expicko-panel while preserving support links.',
     ],
   },
   {

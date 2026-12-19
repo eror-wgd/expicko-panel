@@ -257,130 +257,180 @@ export function UsersView({
         </div>
       </div>
 
-      {/* Directory Table */}
-      <div className="glass-panel rounded-2xl overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-[var(--glass-border)] text-xs text-[var(--text-muted)]">
-                <th className="text-start font-medium px-5 py-3.5">{isFa ? 'کاربر' : 'Subscriber'}</th>
-                <th className="text-start font-medium px-4 py-3.5">{isFa ? 'وضعیت' : 'Status'}</th>
-                <th className="text-start font-medium px-4 py-3.5">{isFa ? 'مصرف کل' : 'Total Usage'}</th>
-                <th className="text-start font-medium px-4 py-3.5">{isFa ? 'امروز' : 'Today'}</th>
-                <th className="text-start font-medium px-4 py-3.5">{isFa ? 'انقضا' : 'Expiry'}</th>
-                <th className="text-end font-medium px-5 py-3.5">{isFa ? 'عملیات' : 'Actions'}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--glass-border)]">
-              {filteredUsers.map((u) => {
-                const st = getStatusLabel(u);
-                const pct = u.totalLimitGb > 0 ? Math.min(100, Math.round((u.usedTotalGb / u.totalLimitGb) * 100)) : 28;
-                return (
-                  <tr key={u.id} className="hover:bg-white/[0.04] transition-colors">
-                    <td className="px-5 py-3.5">
-                      <div className="font-semibold text-[var(--text-primary)]">{u.name}</div>
-                      <div className="text-xs text-[var(--text-muted)] font-mono-num">
-                        {u.customConfigName || u.id} · {u.activeConnections}/{u.connLimit || '∞'}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span className={`text-xs font-semibold ${st.cls}`}>{st.text}</span>
-                    </td>
-                    <td className="px-4 py-3.5 min-w-[165px]">
-                      <div className="flex items-center justify-between text-xs font-mono-num mb-1">
-                        <span className="text-[var(--text-primary)]">{u.usedTotalGb.toFixed(1)} GB</span>
-                        <span className="text-[var(--text-muted)]">
-                          {u.totalLimitGb > 0 ? `${u.totalLimitGb} GB` : '∞'}
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full rounded-full bg-slate-500/15 overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${
-                            pct > 90 ? 'bg-rose-500' : pct > 70 ? 'bg-amber-500' : 'bg-emerald-500'
-                          }`}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5 font-mono-num text-xs text-[var(--text-secondary)]">
-                      {u.usedTodayGb.toFixed(2)} / {u.dailyLimitGb > 0 ? `${u.dailyLimitGb} GB` : '∞'}
-                    </td>
-                    <td className="px-4 py-3.5 font-mono-num text-xs text-[var(--text-secondary)]">
-                      {u.expiryDays === 0 ? '∞' : u.expiryDays < 0 ? `${u.expiryDays}d` : `${u.expiryDays}d`}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => onOpenSubForUser(u)}
-                          title={isFa ? 'مشاهده صفحه اشتراک و نمودار' : 'Open Subscriber Charts'}
-                          className="btn-indigo rounded-lg p-2"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => onCopy(getSubUrl(u))}
-                          title={isFa ? 'کپی لینک' : 'Copy link'}
-                          className="btn-sapphire rounded-lg p-2"
-                        >
-                          <Copy className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => onOpenQr(u.name, getSubUrl(u))}
-                          title="QR"
-                          className="btn-frost rounded-lg p-2"
-                        >
-                          <QrCode className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => onTogglePause(u.id)}
-                          title={u.isPaused ? (isFa ? 'فعال‌سازی' : 'Resume') : isFa ? 'توقف' : 'Pause'}
-                          className={`${u.isPaused ? 'btn-emerald' : 'btn-amber'} rounded-lg p-2`}
-                        >
-                          {u.isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
-                        </button>
-                        <button
-                          onClick={() => onExtendDays(u.id)}
-                          title={isFa ? 'تمدید ۳۰ روز' : 'Extend 30d'}
-                          className="btn-frost rounded-lg p-2"
-                        >
-                          <CalendarPlus className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => onResetTraffic(u.id)}
-                          title={isFa ? 'ریست ترافیک' : 'Reset traffic'}
-                          className="btn-frost rounded-lg p-2"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => onSetMode('edit-user', u)}
-                          title={isFa ? 'ویرایش' : 'Edit'}
-                          className="btn-frost rounded-lg p-2"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => onDeleteRequest(u)}
-                          title={isFa ? 'حذف' : 'Delete'}
-                          className="btn-rose rounded-lg p-2"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-              {filteredUsers.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-5 py-10 text-center text-sm text-[var(--text-muted)]">
-                    {isFa ? 'کاربری با این فیلتر پیدا نشد.' : 'No subscribers match your filter.'}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+      {/* Subscriber Cards Grid with Horizontal Usage Charts */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {filteredUsers.map((u) => {
+          const st = getStatusLabel(u);
+          const totalPct =
+            u.totalLimitGb > 0 ? Math.min(100, Math.round((u.usedTotalGb / u.totalLimitGb) * 100)) : 24;
+          const dlPct = Math.round(totalPct * 0.78);
+          const ulPct = Math.max(0, totalPct - dlPct);
+          const dailyPct =
+            u.dailyLimitGb > 0 ? Math.min(100, Math.round((u.usedTodayGb / u.dailyLimitGb) * 100)) : 16;
+          const remainingGb =
+            u.totalLimitGb > 0 ? Math.max(0, u.totalLimitGb - u.usedTotalGb).toFixed(1) : '∞';
+
+          return (
+            <div key={u.id} className="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4">
+              {/* Card Header */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-base font-bold text-[var(--text-primary)] truncate">{u.name}</div>
+                  <div className="text-xs text-[var(--text-muted)] font-mono-num mt-0.5 truncate">
+                    {u.customConfigName || u.id} · {u.activeConnections}/{u.connLimit || '∞'} ·{' '}
+                    {u.expiryDays === 0 ? '∞' : `${u.expiryDays}d`}
+                  </div>
+                </div>
+                <span className={`text-xs font-semibold whitespace-nowrap shrink-0 ${st.cls}`}>{st.text}</span>
+              </div>
+
+              {/* Horizontal Consumption Chart */}
+              <div className="glass-subtle rounded-xl p-3.5 space-y-3">
+                <div className="space-y-1.5">
+                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                    <span className="font-semibold text-[var(--text-secondary)]">
+                      {isFa ? 'مصرف کل' : 'Total Usage'}
+                    </span>
+                    <span className="font-mono-num text-[var(--text-primary)] font-bold">
+                      {u.usedTotalGb.toFixed(1)}
+                      <span className="text-[var(--text-muted)] font-normal">
+                        {' '}
+                        / {u.totalLimitGb > 0 ? `${u.totalLimitGb} GB` : '∞'}
+                      </span>
+                    </span>
+                  </div>
+
+                  {/* Primary Horizontal Stacked Bar Chart */}
+                  <div
+                    dir="ltr"
+                    className="h-3.5 w-full rounded-lg bg-slate-500/20 overflow-hidden flex"
+                    role="progressbar"
+                    aria-valuenow={totalPct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <div
+                      className={`h-full transition-all duration-300 ${
+                        totalPct > 90
+                          ? 'bg-rose-500'
+                          : totalPct > 70
+                            ? 'bg-amber-500'
+                            : 'bg-blue-500'
+                      }`}
+                      style={{ width: `${dlPct}%` }}
+                    />
+                    <div
+                      className={`h-full transition-all duration-300 ${
+                        totalPct > 90
+                          ? 'bg-rose-300'
+                          : totalPct > 70
+                            ? 'bg-amber-300'
+                            : 'bg-cyan-400'
+                      }`}
+                      style={{ width: `${ulPct}%` }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px] font-mono-num text-[var(--text-muted)]">
+                    <span>{totalPct}%</span>
+                    <span>
+                      {isFa ? `باقی‌مانده ${remainingGb} GB` : `${remainingGb} GB left`}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Secondary Horizontal Daily Quota Bar */}
+                <div className="space-y-1 pt-2 border-t border-[var(--glass-border)]">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-[var(--text-muted)]">{isFa ? 'مصرف امروز' : 'Today'}</span>
+                    <span className="font-mono-num text-[var(--text-secondary)]">
+                      {u.usedTodayGb.toFixed(2)} / {u.dailyLimitGb > 0 ? `${u.dailyLimitGb} GB` : '∞'} ({dailyPct}%)
+                    </span>
+                  </div>
+                  <div dir="ltr" className="h-1.5 w-full rounded-full bg-slate-500/20 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        dailyPct >= 100 ? 'bg-rose-500' : 'bg-emerald-500'
+                      }`}
+                      style={{ width: `${dailyPct}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons Directly Underneath the Usage Chart */}
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => onCopy(getSubUrl(u))}
+                    className="btn-sapphire rounded-xl py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  >
+                    <Copy className="h-3.5 w-3.5 shrink-0" />
+                    <span>{isFa ? 'کپی ساب' : 'Copy Sub'}</span>
+                  </button>
+                  <button
+                    onClick={() => onOpenSubForUser(u)}
+                    className="btn-indigo rounded-xl py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                    <span>{isFa ? 'نمودار و ساب' : 'Usage Page'}</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-6 gap-1.5">
+                  <button
+                    onClick={() => onOpenQr(u.name, getSubUrl(u))}
+                    title="QR"
+                    className="btn-frost rounded-lg py-2 flex items-center justify-center"
+                  >
+                    <QrCode className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => onTogglePause(u.id)}
+                    title={u.isPaused ? (isFa ? 'فعال‌سازی' : 'Resume') : isFa ? 'توقف' : 'Pause'}
+                    className={`${u.isPaused ? 'btn-emerald' : 'btn-amber'} rounded-lg py-2 flex items-center justify-center`}
+                  >
+                    {u.isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+                  </button>
+                  <button
+                    onClick={() => onExtendDays(u.id)}
+                    title={isFa ? 'تمدید ۳۰ روز' : 'Extend 30d'}
+                    className="btn-frost rounded-lg py-2 flex items-center justify-center"
+                  >
+                    <CalendarPlus className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => onResetTraffic(u.id)}
+                    title={isFa ? 'ریست ترافیک' : 'Reset traffic'}
+                    className="btn-frost rounded-lg py-2 flex items-center justify-center"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => onSetMode('edit-user', u)}
+                    title={isFa ? 'ویرایش' : 'Edit'}
+                    className="btn-frost rounded-lg py-2 flex items-center justify-center"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => onDeleteRequest(u)}
+                    title={isFa ? 'حذف' : 'Delete'}
+                    className="btn-rose rounded-lg py-2 flex items-center justify-center"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+
+        {filteredUsers.length === 0 && (
+          <div className="md:col-span-2 xl:col-span-3 glass-panel rounded-2xl p-10 text-center text-sm text-[var(--text-muted)]">
+            {isFa ? 'کاربری با این فیلتر پیدا نشد.' : 'No subscribers match your filter.'}
+          </div>
+        )}
       </div>
     </div>
   );

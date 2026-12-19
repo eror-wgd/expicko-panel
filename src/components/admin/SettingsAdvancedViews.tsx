@@ -1,15 +1,23 @@
 import React, { useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
+  Bot,
   ChevronDown,
+  Cloud,
   Copy,
   Download,
+  Globe,
   KeyRound,
   Plus,
   RefreshCw,
+  Route,
   Save,
   Search,
   Send,
   Server,
+  Shield,
+  Sliders,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -363,6 +371,32 @@ interface AdvancedViewProps {
   onNotify: (msg: string) => void;
 }
 
+type AdvancedSection =
+  | null
+  | 'clean-ips'
+  | 'relay'
+  | 'tls-dns'
+  | 'naming'
+  | 'nodes'
+  | 'telegram'
+  | 'cloudflare';
+
+function parseNamedEntries(raw: string): { addr: string; label: string; raw: string }[] {
+  return raw
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const idx = line.indexOf('#');
+      if (idx === -1) return { addr: line, label: '', raw: line };
+      return {
+        addr: line.slice(0, idx).trim(),
+        label: line.slice(idx + 1).trim(),
+        raw: line,
+      };
+    });
+}
+
 export function AdvancedView({
   lang,
   config,
@@ -372,9 +406,19 @@ export function AdvancedView({
   onNotify,
 }: AdvancedViewProps) {
   const isFa = lang === 'fa';
+  const [activeSection, setActiveSection] = useState<AdvancedSection>(null);
+
+  // Clean IPs builder state
   const [helperIp, setHelperIp] = useState('');
   const [helperName, setHelperName] = useState('');
-  const ipCount = config.cleanIps.split('\n').filter((x) => x.trim()).length;
+
+  // Relay / Proxy IP named builder state
+  const [relayAddr, setRelayAddr] = useState('');
+  const [relayLabel, setRelayLabel] = useState('');
+  const [showRawRelay, setShowRawRelay] = useState(false);
+
+  const cleanEntries = parseNamedEntries(config.cleanIps);
+  const relayEntries = parseNamedEntries(config.proxyIps);
 
   const appendCleanIp = () => {
     if (!helperIp.trim()) return;
@@ -382,336 +426,603 @@ export function AdvancedView({
     onUpdateConfig({ cleanIps: config.cleanIps ? `${config.cleanIps}\n${entry}` : entry });
     setHelperIp('');
     setHelperName('');
+    onNotify(isFa ? 'آی‌پی تمیز اضافه شد.' : 'Clean IP added.');
   };
 
-  return (
-    <div className="space-y-6 max-w-5xl">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+  const removeCleanAt = (idx: number) => {
+    const next = cleanEntries.filter((_, i) => i !== idx).map((e) => e.raw).join('\n');
+    onUpdateConfig({ cleanIps: next });
+  };
+
+  const appendRelayIp = () => {
+    if (!relayAddr.trim()) return;
+    const entry = relayLabel.trim() ? `${relayAddr.trim()}#${relayLabel.trim()}` : relayAddr.trim();
+    onUpdateConfig({ proxyIps: config.proxyIps ? `${config.proxyIps}\n${entry}` : entry });
+    setRelayAddr('');
+    setRelayLabel('');
+    onNotify(isFa ? 'آی‌پی رله با موفقیت اضافه شد.' : 'Relay IP added.');
+  };
+
+  const removeRelayAt = (idx: number) => {
+    const next = relayEntries.filter((_, i) => i !== idx).map((e) => e.raw).join('\n');
+    onUpdateConfig({ proxyIps: next });
+  };
+
+  const cards: {
+    id: Exclude<AdvancedSection, null>;
+    titleFa: string;
+    titleEn: string;
+    descFa: string;
+    descEn: string;
+    meta: string;
+    icon: React.ElementType;
+    tone: string;
+  }[] = [
+    {
+      id: 'clean-ips',
+      titleFa: 'آی‌پی‌های تمیز',
+      titleEn: 'Clean IPs',
+      descFa: 'افزودن دستی و هوشمند آی‌پی‌های تمیز کلودفلر با برچسب دلخواه.',
+      descEn: 'Manage Cloudflare Clean IPs with labels and smart resolution.',
+      meta: isFa ? `${cleanEntries.length} آی‌پی فعال` : `${cleanEntries.length} entries`,
+      icon: Globe,
+      tone: 'text-blue-400 bg-blue-500/15 border-blue-500/25',
+    },
+    {
+      id: 'relay',
+      titleFa: 'پراکسی رله (Proxy IP)',
+      titleEn: 'Proxy Relay IPs',
+      descFa: 'افزودن آی‌پی یا دامنه رله همراه با نام‌گذاری اختصاصی برای هر سرور.',
+      descEn: 'Add named Proxy/Relay IP endpoints for reliable routing.',
+      meta: isFa ? `${relayEntries.length} رله ثبت‌شده` : `${relayEntries.length} relays`,
+      icon: Route,
+      tone: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/25',
+    },
+    {
+      id: 'tls-dns',
+      titleFa: 'شبکه، TLS و DNS',
+      titleEn: 'TLS, DNS & Routing',
+      descFa: 'اثر انگشت TLS، Resolver، سرویس DoH، پیشوند NAT64 و مسیریابی مستقیم.',
+      descEn: 'TLS fingerprint, resolver, DoH provider, NAT64, and direct routes.',
+      meta: `${config.tlsFingerprint} · ${config.resolverIp}`,
+      icon: Shield,
+      tone: 'text-indigo-400 bg-indigo-500/15 border-indigo-500/25',
+    },
+    {
+      id: 'naming',
+      titleFa: 'نام‌گذاری و ویژگی‌ها',
+      titleEn: 'Naming & Core Flags',
+      descFa: 'استراتژی نام کانفیگ‌ها، پیشوند، نرخ درخواست، TFO، ECH و مستقیم.',
+      descEn: 'Config naming strategy, prefix, request ratio, TFO, and ECH.',
+      meta: `${config.namePrefix} · ${config.nameStrategy}`,
+      icon: Sliders,
+      tone: 'text-amber-400 bg-amber-500/15 border-amber-500/25',
+    },
+    {
+      id: 'nodes',
+      titleFa: 'نودهای متصل',
+      titleEn: 'Linked Edge Nodes',
+      descFa: 'مدیریت ورکرهای جانبی متصل به پنل اصلی و بررسی وضعیت آن‌ها.',
+      descEn: 'Link and manage secondary Cloudflare Worker nodes.',
+      meta: isFa
+        ? `${config.linkedNodes.filter((n) => n.online).length}/${config.linkedNodes.length} آنلاین`
+        : `${config.linkedNodes.filter((n) => n.online).length}/${config.linkedNodes.length} online`,
+      icon: Server,
+      tone: 'text-cyan-400 bg-cyan-500/15 border-cyan-500/25',
+    },
+    {
+      id: 'telegram',
+      titleFa: 'ربات تلگرام',
+      titleEn: 'Telegram Bot',
+      descFa: 'تنظیم توکن ربات، Chat ID و شناسه عددی ادمین مجاز.',
+      descEn: 'Configure Bot Token, Chat ID, and authorized Admin ID.',
+      meta: config.tgAdminId ? `Admin ${config.tgAdminId}` : isFa ? 'تنظیم نشده' : 'Not set',
+      icon: Bot,
+      tone: 'text-sky-400 bg-sky-500/15 border-sky-500/25',
+    },
+    {
+      id: 'cloudflare',
+      titleFa: 'کلودفلر و استقرار',
+      titleEn: 'Cloudflare API',
+      descFa: 'شناسه اکانت، API Token و نام اسکریپت ورکر برای آپدیت مستقیم.',
+      descEn: 'Account ID, API Token, and Worker script name for updates.',
+      meta: config.cfWorkerName || 'expicko-panel',
+      icon: Cloud,
+      tone: 'text-orange-400 bg-orange-500/15 border-orange-500/25',
+    },
+  ];
+
+  // HUB VIEW: Clean cards grid
+  if (!activeSection) {
+    return (
+      <div className="space-y-6 max-w-5xl">
         <div>
           <h2 className="text-2xl font-bold text-[var(--text-primary)]">
-            {isFa ? 'تنظیمات پیشرفته، نودها و ربات' : 'Advanced Engine, Nodes & Bot'}
+            {isFa ? 'تنظیمات پیشرفته' : 'Advanced Settings'}
           </h2>
           <p className="text-sm text-[var(--text-muted)] mt-1">
             {isFa
-              ? 'مدیریت آی‌پی‌های تمیز، DNS، رله، استراتژی نام‌گذاری، نودهای متصل، ربات تلگرام و کلودفلر.'
-              : 'Configure clean IPs, DNS/DoH, relays, naming strategy, linked nodes, Telegram bot, and Cloudflare API.'}
+              ? 'روی هر بخش بزنید تا تنظیمات همان قسمت در یک صفحه جدا و خلوت باز شود.'
+              : 'Select any card below to open its dedicated configuration page.'}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {cards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <button
+                key={card.id}
+                onClick={() => setActiveSection(card.id)}
+                className="glass-panel rounded-2xl p-5 text-start flex flex-col justify-between gap-4 hover:border-blue-500/45 hover:-translate-y-0.5 transition-all cursor-pointer group"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className={`h-11 w-11 rounded-xl border flex items-center justify-center shrink-0 ${card.tone}`}>
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <span className="text-xs text-[var(--text-muted)] group-hover:text-blue-400 transition-colors">
+                      {isFa ? <ArrowLeft className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-[var(--text-primary)]">
+                      {isFa ? card.titleFa : card.titleEn}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-[var(--text-secondary)] mt-1">
+                      {isFa ? card.descFa : card.descEn}
+                    </p>
+                  </div>
+                </div>
+                <div className="text-xs font-mono-num text-[var(--text-muted)] pt-3 border-t border-[var(--glass-border)] w-full flex items-center justify-between">
+                  <span className="truncate">{card.meta}</span>
+                  <span className="text-blue-400 font-medium shrink-0">
+                    {isFa ? 'مدیریت' : 'Open'}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // SUB-PAGE HEADER HELPER
+  const currentCard = cards.find((c) => c.id === activeSection)!;
+  const BackIcon = isFa ? ArrowRight : ArrowLeft;
+
+  return (
+    <div className="space-y-6 max-w-4xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <button
+            onClick={() => setActiveSection(null)}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-400 hover:underline mb-1"
+          >
+            <BackIcon className="h-3.5 w-3.5" />
+            <span>{isFa ? 'بازگشت به بخش‌های پیشرفته' : 'Back to Advanced Sections'}</span>
+          </button>
+          <h2 className="text-2xl font-bold text-[var(--text-primary)]">
+            {isFa ? currentCard.titleFa : currentCard.titleEn}
+          </h2>
+          <p className="text-xs text-[var(--text-muted)]">
+            {isFa ? currentCard.descFa : currentCard.descEn}
           </p>
         </div>
         <button
-          onClick={() => onNotify(isFa ? 'تنظیمات پیشرفته اعمال شد.' : 'Advanced settings applied.')}
-          className="btn-sapphire rounded-xl px-5 py-2.5 text-sm font-semibold flex items-center gap-2 self-start sm:self-auto"
+          onClick={() => onNotify(isFa ? 'تغییرات این بخش ذخیره شد.' : 'Section settings saved.')}
+          className="btn-sapphire rounded-xl px-5 py-2.5 text-sm font-semibold flex items-center gap-2 self-start sm:self-auto whitespace-nowrap"
         >
           <Save className="h-4 w-4" />
-          <span>{isFa ? 'ذخیره تغییرات' : 'Save Changes'}</span>
+          <span>{isFa ? 'ذخیره' : 'Save'}</span>
         </button>
       </div>
 
-      {/* Clean IPs Multi-Generator */}
-      <div className="glass-panel rounded-2xl p-5 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-[var(--text-primary)]">
-            {isFa ? 'آی‌پی‌های تمیز (Clean IPs)' : 'Clean IPs (Multi-Generator)'}
-          </h3>
-          <span className="text-xs font-mono-num text-blue-400">
-            {ipCount} {isFa ? 'آی‌پی' : 'entries'}
-          </span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" dir="ltr">
-          <input
-            value={helperIp}
-            onChange={(e) => setHelperIp(e.target.value)}
-            placeholder="104.18.21.44"
-            className="glass-input rounded-xl px-3.5 py-2 text-xs font-mono-num"
-          />
-          <input
-            value={helperName}
-            onChange={(e) => setHelperName(e.target.value)}
-            placeholder="CF-DE-Fast"
-            className="glass-input rounded-xl px-3.5 py-2 text-xs"
-          />
-          <div className="flex gap-2">
-            <button onClick={appendCleanIp} className="btn-emerald flex-1 rounded-xl px-3 py-2 text-xs font-semibold">
-              {isFa ? 'افزودن' : 'Add'}
-            </button>
-            <button
-              onClick={() =>
-                onNotify(isFa ? 'لیست آی‌پی‌های هوشمند بررسی و به‌روزرسانی شد.' : 'Smart Clean IPs resolved.')
-              }
-              className="btn-indigo rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-            </button>
+      {/* 1. CLEAN IPs SUB-PAGE */}
+      {activeSection === 'clean-ips' && (
+        <div className="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" dir="ltr">
+            <input
+              value={helperIp}
+              onChange={(e) => setHelperIp(e.target.value)}
+              placeholder="104.18.21.44"
+              className="glass-input rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
+            />
+            <input
+              value={helperName}
+              onChange={(e) => setHelperName(e.target.value)}
+              placeholder="CF-DE-Fast"
+              className="glass-input rounded-xl px-3.5 py-2.5 text-xs"
+            />
+            <div className="flex gap-2">
+              <button onClick={appendCleanIp} className="btn-emerald flex-1 rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5">
+                <Plus className="h-3.5 w-3.5" />
+                <span>{isFa ? 'افزودن' : 'Add'}</span>
+              </button>
+              <button
+                onClick={() =>
+                  onNotify(isFa ? 'آی‌پی‌های هوشمند بررسی شدند.' : 'Smart Clean IPs resolved.')
+                }
+                title={isFa ? 'به‌روزرسانی هوشمند' : 'Smart Resolve'}
+                className="btn-indigo rounded-xl px-3.5 py-2.5 text-xs font-semibold"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {cleanEntries.map((item, idx) => (
+              <div key={`${item.raw}-${idx}`} className="glass-subtle rounded-xl px-4 py-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                    {item.label || (isFa ? `آی‌پی #${idx + 1}` : `IP #${idx + 1}`)}
+                  </div>
+                  <div dir="ltr" className="text-xs font-mono-num text-[var(--text-muted)] truncate text-left">
+                    {item.addr}
+                  </div>
+                </div>
+                <button onClick={() => removeCleanAt(idx)} className="btn-rose rounded-lg p-2 shrink-0">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-2 border-t border-[var(--glass-border)]">
+            <label className="block text-xs text-[var(--text-muted)] mb-2">
+              {isFa ? 'ویرایش مستقیم لیست (هر خط یک آی‌پی)' : 'Raw List (One entry per line)'}
+            </label>
+            <textarea
+              dir="ltr"
+              rows={4}
+              value={config.cleanIps}
+              onChange={(e) => onUpdateConfig({ cleanIps: e.target.value })}
+              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
+            />
           </div>
         </div>
-        <textarea
-          dir="ltr"
-          rows={4}
-          value={config.cleanIps}
-          onChange={(e) => onUpdateConfig({ cleanIps: e.target.value })}
-          className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
-        />
-      </div>
+      )}
 
-      {/* TLS, DNS, Proxy, NAT64 */}
-      <div className="glass-panel rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
-            {isFa ? 'امضای TLS (Fingerprint)' : 'TLS Signature'}
-          </label>
-          <select
-            dir="ltr"
-            value={config.tlsFingerprint}
-            onChange={(e) => onUpdateConfig({ tlsFingerprint: e.target.value })}
-            className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
-          >
-            <option value="chrome">chrome</option>
-            <option value="firefox">firefox</option>
-            <option value="safari">safari</option>
-            <option value="randomized">randomized</option>
-            <option value="ios">ios</option>
-          </select>
-        </div>
-        <div>
-          <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
-            {isFa ? 'آی‌پی Resolver' : 'Resolver IP'}
-          </label>
-          <input
-            dir="ltr"
-            value={config.resolverIp}
-            onChange={(e) => onUpdateConfig({ resolverIp: e.target.value })}
-            className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
-          />
-        </div>
-        <div>
-          <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
-            {isFa ? 'سرویس DNS سفارشی (DoH)' : 'Custom DNS (DoH Provider)'}
-          </label>
-          <input
-            dir="ltr"
-            value={config.customDnsDoh}
-            onChange={(e) => onUpdateConfig({ customDnsDoh: e.target.value })}
-            className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
-          />
-        </div>
-        <div>
-          <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
-            {isFa ? 'پیشوند NAT64' : 'NAT64 Prefix'}
-          </label>
-          <input
-            dir="ltr"
-            value={config.nat64Prefix}
-            onChange={(e) => onUpdateConfig({ nat64Prefix: e.target.value })}
-            className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
-          />
-        </div>
-        <div>
-          <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
-            {isFa ? 'پراکسی آی‌پی‌ها (رله)' : 'Proxy IPs'}
-          </label>
-          <textarea
-            dir="ltr"
-            rows={3}
-            value={config.proxyIps}
-            onChange={(e) => onUpdateConfig({ proxyIps: e.target.value })}
-            className="glass-input w-full rounded-xl px-3.5 py-2 text-xs font-mono-num"
-          />
-        </div>
-        <div>
-          <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
-            {isFa ? 'مسیریابی مستقیم سفارشی' : 'Custom Direct Routing'}
-          </label>
-          <textarea
-            dir="ltr"
-            rows={3}
-            value={config.customDirectRouting}
-            onChange={(e) => onUpdateConfig({ customDirectRouting: e.target.value })}
-            className="glass-input w-full rounded-xl px-3.5 py-2 text-xs font-mono-num"
-          />
-        </div>
-      </div>
+      {/* 2. NAMED PROXY RELAY SUB-PAGE */}
+      {activeSection === 'relay' && (
+        <div className="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+          <div className="space-y-2">
+            <div className="text-xs font-semibold text-[var(--text-secondary)]">
+              {isFa ? 'افزودن آی‌پی رله با نام دلخواه' : 'Add Named Relay / Proxy IP'}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div className="sm:col-span-5">
+                <input
+                  dir="ltr"
+                  value={relayAddr}
+                  onChange={(e) => setRelayAddr(e.target.value)}
+                  placeholder="relay-de.expicko.net:443"
+                  className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
+                />
+              </div>
+              <div className="sm:col-span-4">
+                <input
+                  value={relayLabel}
+                  onChange={(e) => setRelayLabel(e.target.value)}
+                  placeholder={isFa ? 'نام رله (مثلاً آلمان پرسرعت)' : 'Relay Name (e.g. Germany Fast)'}
+                  className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs"
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <button
+                  onClick={appendRelayIp}
+                  className="btn-emerald w-full rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>{isFa ? 'افزودن رله' : 'Add Relay'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
 
-      {/* Naming & Feature Toggles */}
-      <div className="glass-panel rounded-2xl p-5 space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="space-y-2.5">
+            {relayEntries.map((item, idx) => (
+              <div
+                key={`${item.raw}-${idx}`}
+                className="glass-subtle rounded-xl px-4 py-3.5 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[var(--text-primary)] truncate">
+                    {item.label || (isFa ? `رله بدون نام ${idx + 1}` : `Relay ${idx + 1}`)}
+                  </div>
+                  <div dir="ltr" className="text-xs font-mono-num text-[var(--text-muted)] truncate text-left mt-0.5">
+                    {item.addr}
+                  </div>
+                </div>
+                <button
+                  onClick={() => removeRelayAt(idx)}
+                  title={isFa ? 'حذف رله' : 'Remove Relay'}
+                  className="btn-rose rounded-lg p-2 shrink-0"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+            {relayEntries.length === 0 && (
+              <div className="glass-subtle rounded-xl p-6 text-center text-xs text-[var(--text-muted)]">
+                {isFa ? 'هنوز آی‌پی رله‌ای ثبت نشده است.' : 'No relay IPs added yet.'}
+              </div>
+            )}
+          </div>
+
+          <div className="pt-3 border-t border-[var(--glass-border)] space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setShowRawRelay(!showRawRelay)}
+              className="text-xs font-medium text-blue-400 hover:underline flex items-center gap-1"
+            >
+              <span>{showRawRelay ? (isFa ? 'بستن ویرایش متنی' : 'Hide Raw Text') : isFa ? 'ویرایش گروهی (Raw)' : 'Bulk Edit (Raw)'}</span>
+              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showRawRelay ? 'rotate-180' : ''}`} />
+            </button>
+            {showRawRelay && (
+              <textarea
+                dir="ltr"
+                rows={4}
+                value={config.proxyIps}
+                onChange={(e) => onUpdateConfig({ proxyIps: e.target.value })}
+                placeholder="ip:port#Relay-Name"
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 3. TLS, DNS & ROUTING SUB-PAGE */}
+      {activeSection === 'tls-dns' && (
+        <div className="glass-panel rounded-2xl p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
-              {isFa ? 'استراتژی نام‌گذاری' : 'Configuration Name Strategy'}
+              {isFa ? 'امضای TLS (Fingerprint)' : 'TLS Signature'}
             </label>
             <select
               dir="ltr"
-              value={config.nameStrategy}
-              onChange={(e) => onUpdateConfig({ nameStrategy: e.target.value as NameStrategy })}
+              value={config.tlsFingerprint}
+              onChange={(e) => onUpdateConfig({ tlsFingerprint: e.target.value })}
               className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
             >
-              <option value="default">default</option>
-              <option value="type-user-port">type-user-port</option>
-              <option value="user-port">user-port</option>
-              <option value="ip">ip</option>
+              <option value="chrome">chrome</option>
+              <option value="firefox">firefox</option>
+              <option value="safari">safari</option>
+              <option value="randomized">randomized</option>
+              <option value="ios">ios</option>
             </select>
           </div>
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
-              {isFa ? 'پیشوند نام کانفیگ' : 'Custom Name Prefix'}
+              {isFa ? 'آی‌پی Resolver' : 'Resolver IP'}
             </label>
             <input
               dir="ltr"
-              value={config.namePrefix}
-              onChange={(e) => onUpdateConfig({ namePrefix: e.target.value })}
+              value={config.resolverIp}
+              onChange={(e) => onUpdateConfig({ resolverIp: e.target.value })}
               className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
             />
           </div>
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
-              {isFa ? 'تعداد درخواست به ازای ۱ GB' : 'Requests per 1 GB'}
+              {isFa ? 'سرویس DNS سفارشی (DoH)' : 'Custom DNS (DoH Provider)'}
             </label>
             <input
               dir="ltr"
-              type="number"
-              value={config.requestsPerGb}
-              onChange={(e) => onUpdateConfig({ requestsPerGb: Number(e.target.value) })}
+              value={config.customDnsDoh}
+              onChange={(e) => onUpdateConfig({ customDnsDoh: e.target.value })}
+              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
+              {isFa ? 'پیشوند NAT64' : 'NAT64 Prefix'}
+            </label>
+            <input
+              dir="ltr"
+              value={config.nat64Prefix}
+              onChange={(e) => onUpdateConfig({ nat64Prefix: e.target.value })}
+              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
+            />
+          </div>
+          <div className="md:col-span-2">
+            <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
+              {isFa ? 'مسیریابی مستقیم سفارشی' : 'Custom Direct Routing'}
+            </label>
+            <textarea
+              dir="ltr"
+              rows={4}
+              value={config.customDirectRouting}
+              onChange={(e) => onUpdateConfig({ customDirectRouting: e.target.value })}
               className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
             />
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <ToggleRow
-            label={isFa ? 'شامل کانفیگ‌های مستقیم (Direct)' : 'Include Direct Configs'}
-            checked={config.includeDirectConfigs}
-            onChange={(v) => onUpdateConfig({ includeDirectConfigs: v })}
-          />
-          <ToggleRow
-            label="TCP Fast Open (TFO)"
-            checked={config.tfoEnabled}
-            onChange={(v) => onUpdateConfig({ tfoEnabled: v })}
-          />
-          <ToggleRow
-            label="Encrypted Client Hello (ECH)"
-            checked={config.echEnabled}
-            onChange={(v) => onUpdateConfig({ echEnabled: v })}
-          />
-        </div>
-      </div>
+      )}
 
-      {/* Linked Nodes */}
-      <div className="glass-panel rounded-2xl p-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Server className="h-4 w-4 text-cyan-400" />
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">
-              {isFa ? 'نودهای متصل (Cluster)' : 'Linked Edge Nodes'}
-            </h3>
-          </div>
-          <button
-            onClick={onOpenAddNode}
-            className="btn-emerald rounded-xl px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>{isFa ? 'اتصال نود' : 'Add Node'}</span>
-          </button>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {config.linkedNodes.map((n) => (
-            <div key={n.id} className="glass-subtle rounded-xl p-4 space-y-2.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[var(--text-primary)] truncate">{n.name}</div>
-                  <div className="text-[11px] text-[var(--text-muted)] font-mono-num">
-                    {n.colo} · {n.pingMs}ms · {n.usersCount} {isFa ? 'کاربر' : 'users'}
-                  </div>
-                </div>
-                <span className={`text-[11px] font-semibold ${n.online ? 'text-emerald-400' : 'text-rose-400'}`}>
-                  {n.online ? (isFa ? 'آنلاین' : 'Online') : isFa ? 'آفلاین' : 'Offline'}
-                </span>
-              </div>
-              <div dir="ltr" className="text-[11px] font-mono-num text-[var(--text-muted)] truncate">
-                {n.url}
-              </div>
-              <button
-                onClick={() => onDeleteNode(n.id)}
-                className="btn-rose w-full rounded-lg py-1.5 text-xs font-semibold"
+      {/* 4. NAMING & CORE FLAGS SUB-PAGE */}
+      {activeSection === 'naming' && (
+        <div className="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
+                {isFa ? 'استراتژی نام‌گذاری' : 'Configuration Name Strategy'}
+              </label>
+              <select
+                dir="ltr"
+                value={config.nameStrategy}
+                onChange={(e) => onUpdateConfig({ nameStrategy: e.target.value as NameStrategy })}
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
               >
-                {isFa ? 'حذف نود' : 'Remove Node'}
-              </button>
+                <option value="default">default</option>
+                <option value="type-user-port">type-user-port</option>
+                <option value="user-port">user-port</option>
+                <option value="ip">ip</option>
+              </select>
             </div>
-          ))}
+            <div>
+              <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
+                {isFa ? 'پیشوند نام کانفیگ' : 'Custom Name Prefix'}
+              </label>
+              <input
+                dir="ltr"
+                value={config.namePrefix}
+                onChange={(e) => onUpdateConfig({ namePrefix: e.target.value })}
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
+                {isFa ? 'تعداد درخواست به ازای ۱ GB' : 'Requests per 1 GB'}
+              </label>
+              <input
+                dir="ltr"
+                type="number"
+                value={config.requestsPerGb}
+                onChange={(e) => onUpdateConfig({ requestsPerGb: Number(e.target.value) })}
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <ToggleRow
+              label={isFa ? 'شامل کانفیگ‌های مستقیم (Direct)' : 'Include Direct Configs'}
+              checked={config.includeDirectConfigs}
+              onChange={(v) => onUpdateConfig({ includeDirectConfigs: v })}
+            />
+            <ToggleRow
+              label="TCP Fast Open (TFO)"
+              checked={config.tfoEnabled}
+              onChange={(v) => onUpdateConfig({ tfoEnabled: v })}
+            />
+            <ToggleRow
+              label="Encrypted Client Hello (ECH)"
+              checked={config.echEnabled}
+              onChange={(v) => onUpdateConfig({ echEnabled: v })}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Telegram Bot & Cloudflare API Credentials */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="glass-panel rounded-2xl p-5 space-y-3.5">
-          <h3 className="text-sm font-bold text-[var(--text-primary)]">
-            {isFa ? 'اتصال ربات تلگرام' : 'Telegram Bot Settings'}
-          </h3>
+      {/* 5. LINKED NODES SUB-PAGE */}
+      {activeSection === 'nodes' && (
+        <div className="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-[var(--text-primary)]">
+              {isFa ? `${config.linkedNodes.length} نود متصل` : `${config.linkedNodes.length} Linked Nodes`}
+            </span>
+            <button
+              onClick={onOpenAddNode}
+              className="btn-emerald rounded-xl px-4 py-2 text-xs font-semibold flex items-center gap-1.5"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{isFa ? 'اتصال نود جدید' : 'Add Node'}</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {config.linkedNodes.map((n) => (
+              <div key={n.id} className="glass-subtle rounded-xl p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-[var(--text-primary)] truncate">{n.name}</div>
+                    <div className="text-[11px] text-[var(--text-muted)] font-mono-num">
+                      {n.colo} · {n.pingMs}ms · {n.usersCount} {isFa ? 'کاربر' : 'users'}
+                    </div>
+                  </div>
+                  <span className={`text-[11px] font-semibold ${n.online ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    {n.online ? (isFa ? 'آنلاین' : 'Online') : isFa ? 'آفلاین' : 'Offline'}
+                  </span>
+                </div>
+                <div dir="ltr" className="text-[11px] font-mono-num text-[var(--text-muted)] truncate text-left">
+                  {n.url}
+                </div>
+                <button
+                  onClick={() => onDeleteNode(n.id)}
+                  className="btn-rose w-full rounded-lg py-2 text-xs font-semibold"
+                >
+                  {isFa ? 'حذف نود' : 'Remove Node'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 6. TELEGRAM BOT SUB-PAGE */}
+      {activeSection === 'telegram' && (
+        <div className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
           <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Bot Token</label>
+            <label className="block text-xs text-[var(--text-secondary)] mb-1.5">Bot Token</label>
             <input
               dir="ltr"
               type="password"
               value={config.tgToken}
               onChange={(e) => onUpdateConfig({ tgToken: e.target.value })}
-              className="glass-input w-full rounded-xl px-3.5 py-2 text-xs font-mono-num"
+              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs text-[var(--text-secondary)] mb-1">Chat ID</label>
+              <label className="block text-xs text-[var(--text-secondary)] mb-1.5">Chat ID</label>
               <input
                 dir="ltr"
                 value={config.tgChatId}
                 onChange={(e) => onUpdateConfig({ tgChatId: e.target.value })}
-                className="glass-input w-full rounded-xl px-3.5 py-2 text-xs font-mono-num"
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
               />
             </div>
             <div>
-              <label className="block text-xs text-[var(--text-secondary)] mb-1">Admin ID</label>
+              <label className="block text-xs text-[var(--text-secondary)] mb-1.5">Authorized Admin ID</label>
               <input
                 dir="ltr"
                 value={config.tgAdminId}
                 onChange={(e) => onUpdateConfig({ tgAdminId: e.target.value })}
-                className="glass-input w-full rounded-xl px-3.5 py-2 text-xs font-mono-num"
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
               />
             </div>
           </div>
         </div>
+      )}
 
-        <div className="glass-panel rounded-2xl p-5 space-y-3.5">
-          <h3 className="text-sm font-bold text-[var(--text-primary)]">
-            {isFa ? 'تنظیمات کلودفلر (Auto-Deploy)' : 'Cloudflare API Settings'}
-          </h3>
+      {/* 7. CLOUDFLARE API SUB-PAGE */}
+      {activeSection === 'cloudflare' && (
+        <div className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
           <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">CF Account ID</label>
+            <label className="block text-xs text-[var(--text-secondary)] mb-1.5">CF Account ID</label>
             <input
               dir="ltr"
               value={config.cfAccountId}
               onChange={(e) => onUpdateConfig({ cfAccountId: e.target.value })}
-              className="glass-input w-full rounded-xl px-3.5 py-2 text-xs font-mono-num"
+              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs text-[var(--text-secondary)] mb-1">CF API Token</label>
+              <label className="block text-xs text-[var(--text-secondary)] mb-1.5">CF API Token</label>
               <input
                 dir="ltr"
                 type="password"
                 value={config.cfApiToken}
                 onChange={(e) => onUpdateConfig({ cfApiToken: e.target.value })}
                 placeholder="••••••••"
-                className="glass-input w-full rounded-xl px-3.5 py-2 text-xs font-mono-num"
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
               />
             </div>
             <div>
-              <label className="block text-xs text-[var(--text-secondary)] mb-1">Worker Name</label>
+              <label className="block text-xs text-[var(--text-secondary)] mb-1.5">Worker Name</label>
               <input
                 dir="ltr"
                 value={config.cfWorkerName}
                 onChange={(e) => onUpdateConfig({ cfWorkerName: e.target.value })}
-                className="glass-input w-full rounded-xl px-3.5 py-2 text-xs font-mono-num"
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-num"
               />
             </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

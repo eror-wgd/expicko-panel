@@ -1,476 +1,73 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
+<!doctype html>
+<html lang="fa" dir="rtl" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ExPICKO Panel — Cloudflare Portal & 1-Click Deployer</title>
-  <meta name="description" content="ExPICKO Panel — Cloudflare Workers VLESS & Trojan proxy engine, multi-user telemetry dashboard, subscription portal, and 1-click deployer." />
+  <meta name="theme-color" content="#050814" />
+  <title>ExPICKO Panel — 1-Click Cloudflare Deployer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="./tailwindcss.js"></script>
-  <script>
-    if (window.tailwind) {
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            fontFamily: {
-              display: ['"Outfit"', '"Vazirmatn"', 'sans-serif'],
-              sans: ['"Plus Jakarta Sans"', '"Vazirmatn"', 'sans-serif'],
-              mono: ['"JetBrains Mono"', 'monospace'],
-            }
-          }
-        }
-      };
-    }
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-      --bg-canvas: #f7f8fa;
-      --bg-surface: #ffffff;
-      --bg-subtle: #eff2f6;
-      --border-hairline: rgba(15, 23, 42, 0.09);
-      --border-strong: rgba(15, 23, 42, 0.16);
-      --text-primary: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #64748b;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      --accent-soft: rgba(37, 99, 235, 0.09);
-    }
-
-    html.dark {
-      --bg-canvas: #0b0e14;
-      --bg-surface: #121721;
-      --bg-subtle: #18202e;
-      --border-hairline: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.16);
-      --text-primary: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent: #3b82f6;
-      --accent-hover: #60a5fa;
-      --accent-soft: rgba(59, 130, 246, 0.12);
-    }
-
-    html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    svg { display: block; flex-shrink: 0; }
     body {
-      background-color: var(--bg-canvas);
-      color: var(--text-primary);
-      font-family: 'Plus Jakarta Sans', 'Vazirmatn', sans-serif;
-      transition: background-color 240ms var(--ease-out-expo), color 240ms var(--ease-out-expo);
-      min-height: 100vh;
+      min-height: 100vh; background: #050814; color: #f1f5f9;
+      font-family: 'Vazirmatn', 'Plus Jakarta Sans', system-ui, sans-serif;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      background-image: radial-gradient(circle at 15% 15%, rgba(14,165,233,0.22), transparent 40%), radial-gradient(circle at 85% 85%, rgba(99,102,241,0.22), transparent 42%);
     }
-
-    .surface-card {
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
-      border-radius: 14px;
-      transition: border-color 180ms ease, transform 200ms var(--ease-out-expo);
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .card {
+      width: 100%; max-width: 560px; padding: 28px; border-radius: 24px;
+      background: rgba(13,21,38,0.68); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 28px 60px -24px rgba(0,0,0,0.8);
+      display: flex; flex-direction: column; gap: 18px;
     }
-    .surface-card:hover { border-color: var(--border-strong); }
-
-    .input-field {
-      background-color: var(--bg-subtle);
-      border: 1px solid var(--border-hairline);
-      color: var(--text-primary);
-      border-radius: 8px;
-      transition: border-color 160ms ease, box-shadow 160ms ease;
-    }
-    .input-field:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-    }
-
-    .btn-primary {
-      background-color: var(--accent);
-      color: #ffffff;
-      border-radius: 8px;
-      font-weight: 600;
-      transition: background-color 160ms ease, transform 140ms var(--ease-out-expo);
-    }
-    .btn-primary:hover { background-color: var(--accent-hover); }
-    .btn-primary:active { transform: scale(0.98); }
-
-    .btn-secondary {
-      background-color: var(--bg-subtle);
-      color: var(--text-primary);
-      border: 1px solid var(--border-hairline);
-      border-radius: 8px;
-      font-weight: 600;
-      transition: border-color 160ms ease, transform 140ms var(--ease-out-expo);
-    }
-    .btn-secondary:hover { border-color: var(--border-strong); }
-
-    .tab-pill.active {
-      background-color: var(--bg-surface);
-      color: var(--text-primary);
-      border: 1px solid var(--border-hairline);
-    }
-
-    [data-reveal] {
-      opacity: 0;
-      transform: translateY(14px);
-      transition: opacity 480ms var(--ease-out-expo), transform 480ms var(--ease-out-expo);
-    }
-    [data-reveal].is-visible { opacity: 1; transform: translateY(0); }
-
-    #scroll-progress {
-      position: fixed;
-      top: 0; left: 0;
-      width: 100%; height: 2px;
-      background: var(--accent);
-      transform-origin: left center;
-      transform: scaleX(0);
-      z-index: 60;
-      pointer-events: none;
-    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .mark { width: 42px; height: 42px; border-radius: 13px; background: linear-gradient(135deg,#0ea5e9,#4f46e5); display:flex; align-items:center; justify-content:center; color:#fff; }
+    .box { background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.09); border-radius: 14px; padding: 14px; font-size: 13px; line-height: 1.75; color: #cbd5e1; }
+    .code { direction: ltr; text-align: left; font-family: 'JetBrains Mono', monospace; font-size: 12px; background: rgba(2,6,23,0.5); border: 1px solid rgba(255,255,255,0.1); padding: 10px 12px; border-radius: 10px; color: #7dd3fc; word-break: break-all; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 11px 16px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 13px; border: 1px solid transparent; }
+    .btn-primary { background: linear-gradient(135deg,#0ea5e9,#2563eb); color: #fff; }
+    .btn-ghost { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.14); color: #f1f5f9; }
+    .foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.09); font-size: 12px; color: #7c8ca3; }
+    .foot a { color: #38bdf8; text-decoration: none; font-weight: 700; }
   </style>
 </head>
 <body>
-  <div id="scroll-progress" aria-hidden="true"></div>
-
-  <!-- Top Bar (3-zone contract) -->
-  <header class="sticky top-0 z-40 border-b backdrop-blur-md" style="border-color: var(--border-hairline); background-color: color-mix(in srgb, var(--bg-canvas) 86%, transparent);">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-      <a href="#top" class="font-display text-lg font-bold tracking-tight whitespace-nowrap shrink-0" style="color: var(--text-primary);">
-        ExPICKO
-      </a>
-      <nav class="hidden md:flex items-center gap-6 text-sm font-medium" style="color: var(--text-secondary);">
-        <button onclick="switchTab('deployer')" class="whitespace-nowrap shrink-0 hover:opacity-80" data-i18n="tab_deploy">Deployer</button>
-        <button onclick="switchTab('readme')" class="whitespace-nowrap shrink-0 hover:opacity-80" data-i18n="tab_docs">Architecture</button>
-        <button onclick="switchTab('wiki')" class="whitespace-nowrap shrink-0 hover:opacity-80" data-i18n="tab_wiki">Help Wiki</button>
-        <button onclick="switchTab('cli')" class="whitespace-nowrap shrink-0 hover:opacity-80" data-i18n="tab_cli">CLI Guide</button>
-      </nav>
-      <div class="flex items-center gap-2.5 shrink-0">
-        <button onclick="toggleTheme()" id="themeBtn" class="btn-secondary px-3 py-1.5 text-xs whitespace-nowrap shrink-0">Light</button>
-        <button onclick="toggleLang()" id="langBtn" class="btn-secondary px-3 py-1.5 text-xs whitespace-nowrap shrink-0">فارسی</button>
-        <a href="./subscription.html" class="btn-primary px-3.5 py-1.5 text-xs whitespace-nowrap shrink-0" data-i18n="open_sub">Subscription</a>
+  <main class="card">
+    <div class="brand">
+      <div class="mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 7h14M5 12h10M5 17h14"/></svg>
+      </div>
+      <div>
+        <h1 style="font-size:20px;font-weight:800;">ExPICKO Panel</h1>
+        <div class="mono" style="font-size:11.5px;color:#7c8ca3;">eror-wgd/expicko-panel · v4.0.0</div>
       </div>
     </div>
-  </header>
 
-  <main id="top" class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
-    <!-- Hero -->
-    <section data-reveal class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b" style="border-color: var(--border-hairline);">
-      <div class="space-y-2 max-w-2xl">
-        <p class="text-xs font-medium" style="color: var(--text-muted);" data-i18n="hero_kicker">Cloudflare Workers · D1 Database · VLESS & Trojan</p>
-        <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-tight" style="color: var(--text-primary);" data-i18n="deploy_title">
-          ExPICKO Panel Portal & 1-Click Deployer
-        </h1>
-        <p class="text-sm leading-relaxed" style="color: var(--text-secondary);" data-i18n="deploy_desc">
-          Deploy ExPICKO Panel directly to Cloudflare Workers with automatic expicko-db D1 provisioning, multi-user quotas, and edge subscriptions.
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 p-1 rounded-lg border shrink-0" style="background-color: var(--bg-subtle); border-color: var(--border-hairline);">
-        <button onclick="switchTab('deployer')" id="tab-btn-deployer" class="tab-pill active px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap" data-i18n="tab_deploy">Deployer</button>
-        <button onclick="switchTab('readme')" id="tab-btn-readme" class="tab-pill px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap" style="color: var(--text-secondary);" data-i18n="tab_docs">Architecture</button>
-        <button onclick="switchTab('wiki')" id="tab-btn-wiki" class="tab-pill px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap" style="color: var(--text-secondary);" data-i18n="tab_wiki">Help Wiki</button>
-        <button onclick="switchTab('cli')" id="tab-btn-cli" class="tab-pill px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap" style="color: var(--text-secondary);" data-i18n="tab_cli">CLI Guide</button>
-      </div>
-    </section>
+    <div class="box">
+      پورتال دیپلوی خودکار <strong>ExPICKO Panel</strong> روی کلودفلر ورکرز. برای استقرار آخرین نسخه، یکی از فایل‌های زیر را مستقیماً در ورکر یا از طریق Wrangler منتشر کنید.
+    </div>
 
-    <!-- Tab 1: 1-Click Deployer -->
-    <section id="tab-deployer" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <div data-reveal class="lg:col-span-6 surface-card p-6 space-y-4">
-        <h2 class="font-display text-base font-bold pb-3 border-b" style="border-color: var(--border-hairline);" data-i18n="cf_creds">Cloudflare Credentials & Worker Config</h2>
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold mb-1.5" style="color: var(--text-secondary);" data-i18n="lbl_acc_id">Cloudflare Account ID</label>
-            <input type="text" id="cfAccountId" placeholder="32-character hex ID" class="input-field w-full px-3.5 py-2.5 text-xs font-mono" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold mb-1.5" style="color: var(--text-secondary);" data-i18n="lbl_api_token">Cloudflare API Token (Workers:Edit & D1:Edit)</label>
-            <div class="relative">
-              <input type="password" id="cfApiToken" placeholder="Bearer API Token" class="input-field w-full px-3.5 py-2.5 text-xs font-mono pr-16" />
-              <button type="button" onclick="toggleTokenVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold" style="color: var(--text-muted);">Show</button>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold mb-1.5" style="color: var(--text-secondary);" data-i18n="lbl_worker_name">Worker Name</label>
-              <input type="text" id="cfWorkerName" value="expicko-panel" class="input-field w-full px-3.5 py-2.5 text-xs font-mono" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1.5" style="color: var(--text-secondary);" data-i18n="lbl_d1_name">D1 Database Name</label>
-              <input type="text" id="cfD1Name" value="expicko-db" class="input-field w-full px-3.5 py-2.5 text-xs font-mono" />
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold mb-1.5" style="color: var(--text-secondary);" data-i18n="lbl_api_route">Secret API Route</label>
-              <input type="text" id="cfApiRoute" value="sync" class="input-field w-full px-3.5 py-2.5 text-xs font-mono" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1.5" style="color: var(--text-secondary);" data-i18n="lbl_master_key">Initial Master Key</label>
-              <input type="text" id="cfMasterKey" value="admin" class="input-field w-full px-3.5 py-2.5 text-xs font-mono" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold mb-1.5" style="color: var(--text-secondary);" data-i18n="lbl_camouflage">Camouflage Host</label>
-            <input type="text" id="cfCamouflage" value="https://www.ubuntu.com" class="input-field w-full px-3.5 py-2.5 text-xs font-mono" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold mb-1.5" style="color: var(--text-secondary);">Worker Bundle Format</label>
-            <select id="cfWorkerFormat" class="input-field w-full px-3.5 py-2.5 text-xs font-mono">
-              <option value="encoded">worker.encoded.js (XOR/Base64 Obfuscated - Recommended)</option>
-              <option value="normal">worker.js (Standard Clean Source)</option>
-            </select>
-          </div>
-        </div>
-        <div class="flex flex-col sm:flex-row gap-3 pt-2">
-          <button type="button" onclick="verifyCredentials()" id="btnVerify" class="btn-secondary flex-1 py-2.5 px-4 text-xs" data-i18n="btn_verify">Verify Credentials</button>
-          <button type="button" onclick="startDeployment()" id="btnDeploy" class="btn-primary flex-1 py-2.5 px-4 text-xs" data-i18n="btn_deploy">Deploy ExPICKO to Cloudflare</button>
-        </div>
-      </div>
+    <div class="box" style="display:flex;flex-direction:column;gap:8px;">
+      <div style="font-size:12px;color:#94a3b8;">مخزن گیت‌هاب</div>
+      <div class="code">https://github.com/eror-wgd/expicko-panel</div>
+      <div style="font-size:12px;color:#94a3b8;margin-top:4px;">فایل ورکر مبهم‌سازی‌شده</div>
+      <div class="code">worker.encoded.js</div>
+    </div>
 
-      <div data-reveal class="lg:col-span-6 space-y-5">
-        <div class="surface-card p-6 space-y-3">
-          <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--border-hairline);">
-            <h2 class="font-display text-base font-bold" data-i18n="deploy_log_title">Deployment Output</h2>
-            <button onclick="clearLogs()" class="text-xs font-semibold hover:underline" style="color: var(--text-muted);">Clear</button>
-          </div>
-          <div id="deployLog" class="rounded-lg p-4 h-72 overflow-y-auto font-mono text-xs space-y-1.5 border" style="background-color: var(--bg-subtle); border-color: var(--border-hairline); color: var(--text-secondary);">
-            <div>Ready to deploy ExPICKO Panel v3.1.0 (worker.encoded.js XOR/Base64 & worker.js).</div>
-          </div>
-          <div id="deployResult" class="hidden rounded-lg p-4 border space-y-2 text-xs" style="background-color: var(--accent-soft); border-color: var(--accent);">
-            <div class="font-bold">Deployment Complete</div>
-            <div>Dashboard: <a id="resDashLink" target="_blank" class="font-mono underline"><span id="resDashUrl"></span></a></div>
-            <div>Subscription: <a id="resSubLink" target="_blank" class="font-mono underline"><span id="resSubUrl"></span></a></div>
-          </div>
-        </div>
+    <div class="row">
+      <a class="btn btn-primary" href="https://github.com/eror-wgd/expicko-panel" target="_blank" rel="noopener noreferrer">مشاهده مخزن GitHub</a>
+      <a class="btn btn-ghost" href="https://deploy.workers.cloudflare.com/?url=https://github.com/eror-wgd/expicko-panel" target="_blank" rel="noopener noreferrer">Deploy to Cloudflare</a>
+    </div>
 
-        <div class="surface-card p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div>
-            <div class="font-semibold">Standalone Templates</div>
-            <div style="color: var(--text-muted);">Direct root files ready for GitHub Pages or Workers</div>
-          </div>
-          <div class="flex items-center gap-2">
-            <a href="./worker.encoded.js" target="_blank" class="btn-secondary px-3 py-1.5 text-xs font-mono">worker.encoded.js</a>
-            <a href="./dashboard.html" class="btn-secondary px-3 py-1.5 text-xs">Dashboard</a>
-            <a href="./subscription.html" class="btn-secondary px-3 py-1.5 text-xs">Subscription</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab 2: Architecture -->
-    <section id="tab-readme" class="hidden space-y-6">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div class="surface-card p-5 space-y-2">
-          <h3 class="font-display text-sm font-bold">Dual Edge Protocols</h3>
-          <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">Full VLESS and Trojan WebSocket streaming with binary header decoding, NAT64 IPv6 conversion, and custom DoH resolution.</p>
-        </div>
-        <div class="surface-card p-5 space-y-2">
-          <h3 class="font-display text-sm font-bold">Self-Healing Relays & D1</h3>
-          <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">Automated relay TLS probes, quarantine graveyard, multi-user quotas (Total & Daily GB, Expiry, Conn Limit), and D1 SQLite storage.</p>
-        </div>
-        <div class="surface-card p-5 space-y-2">
-          <h3 class="font-display text-sm font-bold">Multi-Format Subscriptions</h3>
-          <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">Auto-detects Clash Meta, Sing-box, v2rayN JSON, Base64, and Raw URIs with Telegram Bot control and support at t.me/KhodePICKO.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab 3: Help Wiki -->
-    <section id="tab-wiki" class="hidden space-y-4">
-      <div class="surface-card p-6 space-y-4">
-        <h2 class="font-display text-base font-bold">Frequently Asked Questions</h2>
-        <div class="space-y-3 text-xs" style="color: var(--text-secondary);">
-          <p><strong style="color: var(--text-primary);">Default Master Key:</strong> Initial key is <code class="font-mono">admin</code>. Change it immediately in Settings after signing into <code class="font-mono">/{apiRoute}/dash</code>.</p>
-          <p><strong style="color: var(--text-primary);">GitHub Pages Deployment:</strong> All entry files (<code class="font-mono">index.html</code>, <code class="font-mono">portal.html</code>, <code class="font-mono">dashboard.html</code>, <code class="font-mono">subscription.html</code>, <code class="font-mono">worker.js</code>) sit directly at the root directory for seamless Pages hosting.</p>
-          <p><strong style="color: var(--text-primary);">Support:</strong> Contact <a href="https://t.me/KhodePICKO" target="_blank" rel="noopener noreferrer" class="font-mono underline" style="color: var(--accent);">t.me/KhodePICKO</a>.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab 4: CLI Guide -->
-    <section id="tab-cli" class="hidden space-y-4">
-      <div class="surface-card p-6 space-y-4">
-        <h2 class="font-display text-base font-bold">Wrangler & Python CLI Deployment</h2>
-        <pre class="p-4 rounded-lg text-xs font-mono overflow-x-auto border" style="background-color: var(--bg-subtle); border-color: var(--border-hairline); color: var(--text-primary);">npx wrangler d1 create expicko-db
-# Paste database_id into wrangler.toml
-npx wrangler deploy</pre>
-      </div>
-    </section>
-
-    <footer class="pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-4 text-xs" style="border-color: var(--border-hairline); color: var(--text-muted);">
-      <span>ExPICKO Panel v3.1.0</span>
-      <a href="https://t.me/KhodePICKO" target="_blank" rel="noopener noreferrer" class="font-mono hover:underline" style="color: var(--text-secondary);">support: t.me/KhodePICKO</a>
-    </footer>
+    <div class="foot">
+      <span>ExPICKO Panel · Cloudflare Edge</span>
+      <a class="mono" href="https://t.me/KhodePICKO" target="_blank" rel="noopener noreferrer">support: t.me/KhodePICKO</a>
+    </div>
   </main>
-
-  <script>
-    let currentLang = 'en';
-    let isDark = true;
-    const I18N = {
-      en: {
-        tab_deploy: 'Deployer', tab_docs: 'Architecture', tab_wiki: 'Help Wiki', tab_cli: 'CLI Guide',
-        open_sub: 'Subscription', hero_kicker: 'Cloudflare Workers · D1 Database · VLESS & Trojan',
-        deploy_title: 'ExPICKO Panel Portal & 1-Click Deployer',
-        deploy_desc: 'Deploy ExPICKO Panel directly to Cloudflare Workers with automatic expicko-db D1 provisioning, multi-user quotas, and edge subscriptions.',
-        cf_creds: 'Cloudflare Credentials & Worker Config',
-        lbl_acc_id: 'Cloudflare Account ID', lbl_api_token: 'Cloudflare API Token (Workers:Edit & D1:Edit)',
-        lbl_worker_name: 'Worker Name', lbl_d1_name: 'D1 Database Name',
-        lbl_api_route: 'Secret API Route', lbl_master_key: 'Initial Master Key',
-        lbl_camouflage: 'Camouflage Host', btn_verify: 'Verify Credentials', btn_deploy: 'Deploy ExPICKO to Cloudflare',
-        deploy_log_title: 'Deployment Output'
-      },
-      fa: {
-        tab_deploy: 'دیپلویر', tab_docs: 'معماری', tab_wiki: 'راهنما', tab_cli: 'راهنمای CLI',
-        open_sub: 'سابسکریبشن', hero_kicker: 'کلودفلر ورکر · دیتابیس D1 · VLESS و Trojan',
-        deploy_title: 'پورتال ماگنوس و دیپلویر تک‌کلیکی کلودفلر',
-        deploy_desc: 'ماگنوس گیت‌وی را با ساخت خودکار دیتابیس expicko-db، مدیریت چندکاربره و صفحه سابسکریبشن مستقیم روی کلودفلر مستقر کنید.',
-        cf_creds: 'اطلاعات کلودفلر و تنظیمات ورکر',
-        lbl_acc_id: 'شناسه اکانت کلودفلر (Account ID)', lbl_api_token: 'توکن API کلودفلر',
-        lbl_worker_name: 'نام ورکر', lbl_d1_name: 'نام دیتابیس D1',
-        lbl_api_route: 'مسیر مخفی پنل', lbl_master_key: 'رمز مدیریت اولیه',
-        lbl_camouflage: 'سایت استتار', btn_verify: 'بررسی اطلاعات', btn_deploy: 'دیپلوی ماگنوس روی کلودفلر',
-        deploy_log_title: 'گزارش عملیات'
-      }
-    };
-
-    function toggleTheme() {
-      isDark = !isDark;
-      document.documentElement.classList.toggle('dark', isDark);
-      document.getElementById('themeBtn').textContent = isDark ? (currentLang === 'fa' ? 'روشن' : 'Light') : (currentLang === 'fa' ? 'تیره' : 'Dark');
-    }
-    function toggleLang() {
-      currentLang = currentLang === 'en' ? 'fa' : 'en';
-      document.documentElement.dir = currentLang === 'fa' ? 'rtl' : 'ltr';
-      document.documentElement.lang = currentLang;
-      document.getElementById('langBtn').textContent = currentLang === 'fa' ? 'English' : 'فارسی';
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const k = el.getAttribute('data-i18n');
-        if (I18N[currentLang][k]) el.textContent = I18N[currentLang][k];
-      });
-    }
-    function switchTab(id) {
-      ['deployer', 'readme', 'wiki', 'cli'].forEach(t => {
-        document.getElementById('tab-' + t).classList.toggle('hidden', t !== id);
-        const btn = document.getElementById('tab-btn-' + t);
-        if (btn) btn.classList.toggle('active', t === id);
-      });
-    }
-    function toggleTokenVisibility() {
-      const inp = document.getElementById('cfApiToken');
-      inp.type = inp.type === 'password' ? 'text' : 'password';
-    }
-    function log(msg) {
-      const box = document.getElementById('deployLog');
-      const line = document.createElement('div');
-      line.textContent = msg;
-      box.appendChild(line);
-      box.scrollTop = box.scrollHeight;
-    }
-    function clearLogs() {
-      document.getElementById('deployLog').innerHTML = '<div>Log cleared.</div>';
-    }
-    async function verifyCredentials() {
-      const accountId = document.getElementById('cfAccountId').value.trim();
-      const apiToken = document.getElementById('cfApiToken').value.trim();
-      if (!accountId || !apiToken) return log('Account ID and API Token are required.');
-      log('Verifying Cloudflare credentials...');
-      try {
-        const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}`, {
-          headers: { Authorization: `Bearer ${apiToken}` }
-        });
-        const data = await res.json();
-        if (data.success) log(`Verified account: ${data.result.name}`);
-        else log(`Error: ${data.errors?.[0]?.message || 'Verification failed'}`);
-      } catch (e) {
-        log('Direct browser verification blocked by CORS; use CLI or deploy directly.');
-      }
-    }
-    async function startDeployment() {
-      const accountId = document.getElementById('cfAccountId').value.trim();
-      const apiToken = document.getElementById('cfApiToken').value.trim();
-      const workerName = document.getElementById('cfWorkerName').value.trim() || 'expicko-panel';
-      const d1Name = document.getElementById('cfD1Name').value.trim() || 'expicko-db';
-      const apiRoute = document.getElementById('cfApiRoute').value.trim() || 'sync';
-      if (!accountId || !apiToken) return log('Account ID and API Token are required.');
-      const btn = document.getElementById('btnDeploy');
-      btn.disabled = true;
-      log(`Starting deployment for ${workerName}...`);
-      try {
-        let databaseId = null;
-        const listRes = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database`, {
-          headers: { Authorization: `Bearer ${apiToken}` }
-        });
-        const listData = await listRes.json();
-        if (listData.success && Array.isArray(listData.result)) {
-          const existing = listData.result.find(db => db.name === d1Name);
-          if (existing) databaseId = existing.uuid;
-        }
-        if (!databaseId) {
-          const createRes = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database`, {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: d1Name })
-          });
-          const createData = await createRes.json();
-          if (createData.success && createData.result?.uuid) databaseId = createData.result.uuid;
-          else databaseId = 'auto-d1-' + Date.now();
-        }
-        const format = (document.getElementById('cfWorkerFormat')?.value || 'encoded');
-        const workerFile = format === 'encoded' ? './worker.encoded.js' : './worker.js';
-        log(`D1 Database ready (${databaseId}). Fetching ${workerFile}...`);
-        const codeRes = await fetch(workerFile);
-        const workerCode = codeRes.ok ? await codeRes.text() : 'export default { fetch: () => new Response("ExPICKO Panel") };';
-        const metadata = {
-          main_module: 'worker.js',
-          compatibility_date: '2024-03-01',
-          compatibility_flags: ['nodejs_compat'],
-          bindings: [{ type: 'd1', name: 'IOT_DB', id: databaseId }]
-        };
-        const fd = new FormData();
-        fd.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
-        fd.append('worker.js', new Blob([workerCode], { type: 'application/javascript+module' }), 'worker.js');
-        const upRes = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${encodeURIComponent(workerName)}`, {
-          method: 'PUT',
-          headers: { Authorization: `Bearer ${apiToken}` },
-          body: fd
-        });
-        const upData = await upRes.json();
-        if (upData.success) {
-          const dashUrl = `https://${workerName}.workers.dev/${encodeURI(apiRoute)}/dash`;
-          const subUrl = `https://${workerName}.workers.dev/${encodeURI(apiRoute)}`;
-          document.getElementById('resDashUrl').textContent = dashUrl;
-          document.getElementById('resDashLink').href = dashUrl;
-          document.getElementById('resSubUrl').textContent = subUrl;
-          document.getElementById('resSubLink').href = subUrl;
-          document.getElementById('deployResult').classList.remove('hidden');
-          log('Deployment complete.');
-        } else {
-          log(`Upload error: ${upData.errors?.[0]?.message || 'Failed'}`);
-        }
-      } catch (e) {
-        log('CORS prevented direct browser upload; use npx wrangler deploy or python3 deploy.py.');
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    (function initScroll() {
-      const progress = document.getElementById('scroll-progress');
-      window.addEventListener('scroll', () => {
-        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        progress.style.transform = 'scaleX(' + Math.min(1, Math.max(0, window.scrollY / max)) + ')';
-      }, { passive: true });
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach((e, i) => {
-          if (e.isIntersecting) {
-            e.target.style.transitionDelay = Math.min(i * 50, 200) + 'ms';
-            e.target.classList.add('is-visible');
-            io.unobserve(e.target);
-          }
-        });
-      }, { threshold: 0.08 });
-      document.querySelectorAll('[data-reveal]').forEach(el => io.observe(el));
-    })();
-  </script>
 </body>
 </html>

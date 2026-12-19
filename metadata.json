@@ -1,0 +1,6 @@
+{
+  "name": "ExPICKO Panel",
+  "description": "Cloudflare Worker V2Ray/VLESS/Trojan control panel with frosted glass UI, interactive analytics charts, subscriber usage portal, upgraded Telegram bot, and 1-click deployer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -520,6 +520,7 @@ export default function App() {
                   {dashTab === 'info' && (
                     <InfoView
                       lang={lang}
+                      users={users}
                       config={config}
                       onCopy={handleCopy}
                       onOpenQr={(title, value) => setQrState({ open: true, title, value })}

@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -8,19 +11,32 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Copy, Globe, Play, QrCode, RefreshCw, Server } from 'lucide-react';
-import type { Lang, SysConfig } from '../../types';
+import { ChevronDown, Copy, Globe, Play, QrCode, RefreshCw, Server } from 'lucide-react';
+import type { Lang, SubscriberUser, SysConfig } from '../../types';
 
 interface InfoViewProps {
   lang: Lang;
+  users: SubscriberUser[];
   config: SysConfig;
   onCopy: (text: string) => void;
   onOpenQr: (title: string, value: string) => void;
 }
 
-export function InfoView({ lang, config, onCopy, onOpenQr }: InfoViewProps) {
+export function InfoView({ lang, users, config, onCopy, onOpenQr }: InfoViewProps) {
   const isFa = lang === 'fa';
+  const [showEndpoints, setShowEndpoints] = useState(false);
   const baseHost = config.customPanelUrl || 'edge.expicko-net.workers.dev';
+  const getSubUrl = (u: SubscriberUser) => `https://${baseHost}/${config.apiRoute}/sub/${u.id}`;
+
+  const getStatusLabel = (u: SubscriberUser) => {
+    if (u.disabledReason === 'quota') return { text: isFa ? 'پایان حجم' : 'Quota Hit', cls: 'text-rose-400' };
+    if (u.disabledReason === 'daily_quota') return { text: isFa ? 'سقف روزانه' : 'Daily Limit', cls: 'text-amber-400' };
+    if (u.disabledReason === 'expired' || u.expiryDays < 0) return { text: isFa ? 'منقضی' : 'Expired', cls: 'text-rose-400' };
+    if (u.disabledReason === 'devices') return { text: isFa ? 'محدودیت دستگاه' : 'Device Cap', cls: 'text-amber-400' };
+    if (u.isPaused) return { text: isFa ? 'متوقف' : 'Paused', cls: 'text-amber-400' };
+    return { text: isFa ? 'فعال' : 'Active', cls: 'text-emerald-400' };
+  };
+
   const profiles = [
     {
       id: 'sub-main',
@@ -62,51 +78,219 @@ export function InfoView({ lang, config, onCopy, onOpenQr }: InfoViewProps) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-[var(--text-primary)]">
-          {isFa ? 'پروفایل‌ها و لینک‌های دینامیک' : 'Dynamic Profiles & Endpoints'}
-        </h2>
-        <p className="text-sm text-[var(--text-muted)] mt-1">
-          {isFa
-            ? 'تمام خروجی‌های مستقیم ورکر روی دامنه فعلی شما، آماده کپی یا اسکن QR.'
-            : 'All active Worker endpoints generated from your current route and UUID.'}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-[var(--text-primary)]">
+            {isFa ? 'پروفایل‌ها' : 'Profiles'}
+          </h2>
+          <p className="text-sm text-[var(--text-muted)] mt-1">
+            {isFa
+              ? 'نمای فشرده مصرف هر کاربر همراه با کپی سریع لینک اشتراک.'
+              : 'Compact subscriber cards with glowing usage trend and instant subscription copy.'}
+          </p>
+        </div>
+        <span className="text-xs font-mono-num text-[var(--text-muted)]">
+          {isFa ? `${users.length} کاربر` : `${users.length} profiles`}
+        </span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {profiles.map((p) => (
-          <div key={p.id} className="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4">
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <h3 className="text-sm font-bold text-[var(--text-primary)]">{p.title}</h3>
-                <Server className="h-4 w-4 text-blue-400 shrink-0" />
+      {/* Compact User Profile Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {users.map((u, idx) => {
+          const st = getStatusLabel(u);
+          const totalPct =
+            u.totalLimitGb > 0 ? Math.min(100, Math.round((u.usedTotalGb / u.totalLimitGb) * 100)) : 24;
+          const isAlert = u.disabledReason === 'quota' || u.disabledReason === 'expired' || totalPct > 90;
+          const isWarn = u.isPaused || totalPct > 70;
+          const chartColor = isAlert ? '#fb7185' : isWarn ? '#fbbf24' : '#38bdf8';
+          const glowColor = isAlert ? '#f43f5e' : isWarn ? '#f59e0b' : '#0ea5e9';
+          const safeId = u.id.replace(/[^a-zA-Z0-9_-]/g, '');
+          const gradId = `p-grad-${safeId}`;
+          const glowId = `p-glow-${safeId}`;
+          const chartData = u.dailyHistory.map((d) => ({
+            day: d.day,
+            total: Number((d.downloadGb + d.uploadGb).toFixed(2)),
+          }));
+          const subUrl = getSubUrl(u);
+
+          return (
+            <motion.div
+              key={u.id}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.12 }}
+              whileHover={{ y: -3 }}
+              transition={{ duration: 0.28, delay: Math.min(idx * 0.04, 0.22), ease: [0.16, 1, 0.3, 1] }}
+              className="glass-panel rounded-2xl p-4 flex flex-col gap-3 hover:border-white/25 transition-colors"
+            >
+              {/* Compact Header */}
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[var(--text-primary)] truncate">{u.name}</div>
+                  <div className="text-[11px] font-mono-num text-[var(--text-muted)] mt-0.5 truncate">
+                    {u.usedTotalGb.toFixed(1)}/{u.totalLimitGb > 0 ? `${u.totalLimitGb}G` : '∞'} · {totalPct}%
+                  </div>
+                </div>
+                <span className={`text-[11px] font-semibold whitespace-nowrap shrink-0 ${st.cls}`}>{st.text}</span>
               </div>
-              <p className="text-xs text-[var(--text-muted)] mb-3">{p.format}</p>
-              <div
-                dir="ltr"
-                className="glass-subtle rounded-xl px-3.5 py-2.5 text-xs font-mono-num text-[var(--text-secondary)] break-all text-left"
-              >
-                {p.url}
+
+              {/* Same Glowing 14-day Area Chart as UsersView */}
+              <div className="glass-subtle rounded-xl px-2 pt-2.5 pb-1">
+                <div className="h-[88px] w-full" dir="ltr">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={chartData} margin={{ top: 6, right: 4, left: -30, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={chartColor} stopOpacity={0.38} />
+                          <stop offset="85%" stopColor={glowColor} stopOpacity={0.04} />
+                          <stop offset="100%" stopColor={glowColor} stopOpacity={0} />
+                        </linearGradient>
+                        <filter id={glowId} x="-15%" y="-35%" width="130%" height="170%">
+                          <feGaussianBlur stdDeviation="2.8" result="blur" />
+                          <feMerge>
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                          </feMerge>
+                        </filter>
+                      </defs>
+                      <CartesianGrid
+                        strokeDasharray="3 4"
+                        stroke="rgba(148, 163, 184, 0.09)"
+                        vertical={false}
+                      />
+                      <XAxis
+                        dataKey="day"
+                        tick={{ fill: 'rgba(148, 163, 184, 0.34)', fontSize: 8.5 }}
+                        axisLine={false}
+                        tickLine={false}
+                        interval="preserveStartEnd"
+                        minTickGap={24}
+                      />
+                      <YAxis
+                        tick={{ fill: 'rgba(148, 163, 184, 0.28)', fontSize: 8.5 }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={34}
+                      />
+                      <Tooltip
+                        cursor={{ stroke: 'rgba(148,163,184,0.2)', strokeDasharray: '3 3' }}
+                        contentStyle={{
+                          background: 'rgba(9, 14, 26, 0.92)',
+                          border: '1px solid rgba(255,255,255,0.12)',
+                          borderRadius: 10,
+                          color: '#f8fafc',
+                          fontSize: 11,
+                          padding: '5px 9px',
+                        }}
+                        formatter={(val) => [`${val} GB`, isFa ? 'مصرف' : 'Usage']}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="total"
+                        stroke={chartColor}
+                        strokeWidth={2.5}
+                        fill={`url(#${gradId})`}
+                        filter={`url(#${glowId})`}
+                        isAnimationActive={true}
+                        animationDuration={650}
+                        activeDot={{ r: 3.5, fill: chartColor, stroke: '#ffffff', strokeWidth: 1.5 }}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => onCopy(p.url)}
-                className="btn-sapphire flex-1 rounded-xl px-4 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap"
-              >
-                <Copy className="h-3.5 w-3.5" />
-                <span>{isFa ? 'کپی لینک' : 'Copy Link'}</span>
-              </button>
-              <button
-                onClick={() => onOpenQr(p.title, p.url)}
-                className="btn-indigo rounded-xl px-4 py-2 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <QrCode className="h-3.5 w-3.5" />
-                <span>QR</span>
-              </button>
-            </div>
+
+              {/* Copy Sub Button directly underneath chart */}
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => onCopy(subUrl)}
+                  className="btn-sapphire flex-1 rounded-xl py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                >
+                  <Copy className="h-3.5 w-3.5 shrink-0" />
+                  <span>{isFa ? 'کپی ساب' : 'Copy Sub'}</span>
+                </button>
+                <button
+                  onClick={() => onOpenQr(u.name, subUrl)}
+                  title="QR"
+                  className="btn-frost rounded-xl p-2 flex items-center justify-center shrink-0"
+                >
+                  <QrCode className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </motion.div>
+          );
+        })}
+
+        {users.length === 0 && (
+          <div className="col-span-full glass-panel rounded-2xl p-10 text-center text-sm text-[var(--text-muted)]">
+            {isFa ? 'هنوز کاربری ثبت نشده است.' : 'No subscribers created yet.'}
           </div>
-        ))}
+        )}
+      </div>
+
+      {/* Collapsible System & Panel Endpoints */}
+      <div className="glass-panel rounded-2xl overflow-hidden">
+        <button
+          onClick={() => setShowEndpoints((v) => !v)}
+          className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-white/5 transition-colors"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Server className="h-4 w-4 text-blue-400 shrink-0" />
+            <span className="text-sm font-bold text-[var(--text-primary)] truncate">
+              {isFa ? 'لینک‌های دینامیک سیستم و ورکر' : 'System & Worker Endpoints'}
+            </span>
+            <span className="text-[11px] font-mono-num text-[var(--text-muted)] shrink-0">
+              ({profiles.length})
+            </span>
+          </div>
+          <ChevronDown
+            className={`h-4 w-4 text-[var(--text-muted)] shrink-0 transition-transform duration-200 ${
+              showEndpoints ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        {showEndpoints && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22 }}
+            className="px-5 pb-5 pt-2 grid grid-cols-1 lg:grid-cols-2 gap-3 border-t border-[var(--glass-border)]"
+          >
+            {profiles.map((p) => (
+              <div key={p.id} className="glass-subtle rounded-xl p-4 flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-0.5">
+                    <h3 className="text-xs font-bold text-[var(--text-primary)]">{p.title}</h3>
+                  </div>
+                  <p className="text-[11px] text-[var(--text-muted)] mb-2">{p.format}</p>
+                  <div
+                    dir="ltr"
+                    className="rounded-lg bg-slate-950/30 border border-[var(--glass-border)] px-3 py-2 text-[11px] font-mono-num text-[var(--text-secondary)] break-all text-left"
+                  >
+                    {p.url}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => onCopy(p.url)}
+                    className="btn-sapphire flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>{isFa ? 'کپی لینک' : 'Copy Link'}</span>
+                  </button>
+                  <button
+                    onClick={() => onOpenQr(p.title, p.url)}
+                    className="btn-indigo rounded-lg px-3 py-1.5 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  >
+                    <QrCode className="h-3.5 w-3.5" />
+                    <span>QR</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </motion.div>
+        )}
       </div>
     </div>
   );

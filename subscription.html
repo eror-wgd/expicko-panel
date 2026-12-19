@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExPICKO Panel — Subscription Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/gh/eror-wgd/expicko-panel@main/tailwindcss.js"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              display: ['"Outfit"', '"Vazirmatn"', 'sans-serif'],
+              sans: ['"Plus Jakarta Sans"', '"Vazirmatn"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'monospace'],
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #F5F1EB;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EAE4DA;
+      --bg-elevated: #FAF7F2;
+      --border-hairline: rgba(24, 21, 18, 0.11);
+      --border-strong: rgba(24, 21, 18, 0.22);
+      --text-primary: #181512;
+      --text-secondary: #575049;
+      --text-muted: #787066;
+      --accent: #B45309;
+      --accent-hover: #92400E;
+      --accent-soft: rgba(180, 83, 9, 0.10);
+      --accent-alt: #047857;
+      --emerald-text: #047857;
+      --amber-text: #B45309;
+      --crimson-text: #DC2626;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html.dark {
+      --bg-canvas: #0C0B0A;
+      --bg-surface: #151311;
+      --bg-subtle: #1E1B17;
+      --bg-elevated: #1A1714;
+      --border-hairline: rgba(245, 236, 224, 0.10);
+      --border-strong: rgba(245, 236, 224, 0.20);
+      --text-primary: #F5EFE6;
+      --text-secondary: #B5AA9C;
+      --text-muted: #8B8073;
+      --accent: #D97724;
+      --accent-hover: #EA8C38;
+      --accent-soft: rgba(217, 119, 36, 0.14);
+      --accent-alt: #10B981;
+      --emerald-text: #34D399;
+      --amber-text: #FBBF24;
+      --crimson-text: #F87171;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(to right, color-mix(in srgb, var(--text-primary) 2.5%, transparent) 1px, transparent 1px),
+        linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 2.5%, transparent) 1px, transparent 1px);
+      background-size: 40px 40px;
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', 'Vazirmatn', sans-serif;
+      transition: background-color 240ms var(--ease-out-expo), color 240ms var(--ease-out-expo);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    html[lang="fa"] body, html[lang="fa"] h1, html[lang="fa"] h2, html[lang="fa"] h3 {
+      font-family: 'Vazirmatn', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Worker SSR progress bar helpers */
+    .progress-bar-bg {
+      width: 100%;
+      height: 7px;
+      border-radius: 8px;
+      background-color: var(--bg-subtle);
+      overflow: hidden;
+    }
+    .progress-bar-bg > div {
+      height: 100%;
+      border-radius: 8px;
+      transition: width 700ms var(--ease-out-expo);
+    }
+    .text-muted {
+      color: var(--text-muted);
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .magnus-panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 16px;
+      transition: border-color 220ms var(--ease-out-expo), background-color 240ms var(--ease-out-expo), box-shadow 260ms var(--ease-out-expo);
+    }
+    .magnus-panel:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 10px 30px -16px rgba(0, 0, 0, 0.25);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+      border-radius: 11px;
+      font-weight: 600;
+      transition: background-color 180ms var(--ease-out-expo), transform 200ms var(--ease-out-expo), box-shadow 200ms var(--ease-out-expo);
+    }
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.98);
+      box-shadow: none;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 11px;
+      font-weight: 600;
+      transition: background-color 180ms var(--ease-out-expo), border-color 180ms var(--ease-out-expo), transform 200ms var(--ease-out-expo), box-shadow 200ms var(--ease-out-expo);
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .btn-secondary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .input-field {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      border-radius: 11px;
+      transition: border-color 200ms var(--ease-out-expo), box-shadow 200ms var(--ease-out-expo);
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+
+    .fmt-tab {
+      border-radius: 9px;
+      border-bottom: 2px solid transparent;
+      transition: background-color 200ms var(--ease-out-expo), color 180ms var(--ease-out-expo), border-color 180ms var(--ease-out-expo), transform 180ms var(--ease-out-expo);
+      color: var(--text-secondary);
+    }
+    .fmt-tab:hover {
+      color: var(--text-primary);
+    }
+    .fmt-tab.active {
+      background-color: var(--bg-surface);
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.14);
+    }
+
+    .app-tile {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      color: var(--text-primary);
+      transition: border-color 200ms var(--ease-out-expo), transform 220ms var(--ease-out-expo), background-color 200ms var(--ease-out-expo);
+    }
+    .app-tile:hover {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+      transform: translateY(-2px);
+    }
+    .app-tile:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    #scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 60;
+      pointer-events: none;
+    }
+    html[dir="rtl"] #scroll-progress {
+      transform-origin: right center;
+    }
+
+    html.reveal-ready [data-reveal]:not(.is-visible) {
+      opacity: 0;
+      transform: translateY(18px) scale(0.99);
+    }
+    [data-reveal] {
+      transition: opacity 600ms var(--ease-out-expo), transform 600ms var(--ease-out-expo);
+      will-change: transform, opacity;
+    }
+    [data-reveal].is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-overlay {
+      background-color: rgba(8, 7, 6, 0.72);
+      backdrop-filter: blur(8px);
+    }
+
+    .ring-arc {
+      transition: stroke-dashoffset 900ms var(--ease-out-expo);
+    }
+
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      [data-reveal] {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+      * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="scroll-progress" aria-hidden="true"></div>
+
+  <!-- Top Utility Header -->
+  <header id="top-nav" class="sticky top-0 z-40 border-b backdrop-blur-md transition-colors" style="border-color: var(--border-hairline); background-color: color-mix(in srgb, var(--bg-surface) 90%, transparent);">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <a href="#top" id="app-brand" class="flex items-center gap-2.5 font-display text-base sm:text-lg font-bold tracking-tight whitespace-nowrap shrink-0" style="color: var(--text-primary);">
+        <span class="w-8 h-8 rounded-lg flex items-center justify-center border shrink-0" style="border-color: var(--border-hairline); background: var(--accent-soft);">
+          <svg class="w-4 h-4" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <path d="M7 20V8L14 14.5L21 8V20" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span>ExPICKO</span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-xs font-semibold" style="color: var(--text-secondary);">
+        <a href="#account-summary" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0" data-i18n="navOverview">Overview</a>
+        <a href="#endpoint-vault" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0" data-i18n="navUniversal">Endpoints</a>
+        <a href="#configs-browser" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0" data-i18n="navConfigs">Configs</a>
+        <a href="#client-formats" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0" data-i18n="navFormats">Formats</a>
+        <a href="#quick-import" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0" data-i18n="navApps">Clients</a>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="https://t.me/KhodePICKO" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center gap-1.5 btn-secondary px-3 py-1.5 text-xs font-mono whitespace-nowrap shrink-0" style="color: var(--accent);">
+          <span>support: t.me/KhodePICKO</span>
+        </a>
+        <button onclick="toggleTheme()" id="theme-btn" class="btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1.5 whitespace-nowrap shrink-0" aria-label="Toggle Theme">
+          <span id="theme-icon">☀️</span>
+          <span id="theme-label" class="hidden sm:inline">Light</span>
+        </button>
+        <button onclick="toggleLang()" id="lang-btn" class="btn-secondary px-2.5 py-1.5 text-xs font-mono font-bold whitespace-nowrap shrink-0" aria-label="Toggle Language">
+          <span id="lang-icon">EN</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-9 space-y-5">
+    <!-- Hero Account Header Ledger -->
+    <section id="account-summary" data-reveal class="magnus-panel p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <div class="space-y-2 min-w-0">
+        <p class="text-xs font-mono font-semibold" style="color: var(--accent);" data-i18n="portalKicker">ExPICKO Subscription Terminal</p>
+        <h1 id="user-badge" class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight truncate" style="color: var(--text-primary); text-wrap: balance;">
+          __USER_NAME__
+        </h1>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono tabular-nums" style="color: var(--text-secondary);">
+          <span id="status-badge" class="font-bold">__STATUS_CODE__</span>
+          <span aria-hidden="true">·</span>
+          <span><span data-i18n="expires">Expires</span>: __EXPIRY_DATE__</span>
+          <span aria-hidden="true">·</span>
+          <span>IP: <span id="client-ip">Detecting...</span></span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <a href="https://t.me/KhodePICKO" target="_blank" rel="noopener noreferrer" class="btn-secondary px-4 py-2.5 text-xs flex items-center gap-2 whitespace-nowrap shrink-0">
+          <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.2-.08-.06-.19-.04-.27-.02-.12.02-1.96 1.25-5.54 3.69-.52.36-1 .53-1.42.52-.47-.01-1.37-.26-2.03-.48-.82-.27-1.47-.42-1.42-.88.03-.24.37-.49 1.03-.74 4.04-1.76 6.74-2.92 8.09-3.48 3.85-1.6 4.65-1.88 5.17-1.89.11 0 .37.03.54.17.14.12.18.28.2.45-.02.07-.02.18-.03.25z"/></svg>
+          <span class="font-mono">support: t.me/KhodePICKO</span>
+        </a>
+        <button onclick="copyLink('link-normal')" class="btn-primary px-5 py-2.5 text-xs flex items-center gap-2 whitespace-nowrap shrink-0">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          <span data-i18n="copyUniversal">Copy Subscription</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Quota & Subscriber Readout Grid -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <!-- Total Usage Meter -->
+      <div data-reveal class="magnus-panel p-5 flex items-center justify-between gap-4">
+        <div class="space-y-2 min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold" style="color: var(--text-secondary);" data-i18n="totalUsage">Total Usage</span>
+            <span class="text-[11px] font-mono" style="color: var(--text-muted);" data-i18n="lifetimeQuota">Cycle</span>
+          </div>
+          <div class="flex items-baseline gap-1.5 font-mono tabular-nums">
+            <span class="text-2xl font-bold" id="total-used-val" style="color: var(--text-primary);">__TOTAL_GB__</span>
+            <span class="text-xs" style="color: var(--text-secondary);">/ <span id="total-limit-val">__LIMIT_TOTAL_GB__</span> GB</span>
+          </div>
+          <div id="total-bar" class="pt-1">__TOTAL_PROGRESS__</div>
+        </div>
+        <svg id="total-ring" class="w-16 h-16 shrink-0 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="25" fill="none" stroke="var(--bg-subtle)" stroke-width="5.5"/>
+          <circle id="ring-total" class="ring-arc" cx="32" cy="32" r="25" fill="none" stroke="var(--accent)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="157.08" stroke-dashoffset="157.08"/>
+        </svg>
+      </div>
+
+      <!-- Daily Usage Meter -->
+      <div data-reveal class="magnus-panel p-5 flex items-center justify-between gap-4">
+        <div class="space-y-2 min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold" style="color: var(--text-secondary);" data-i18n="dailyUsage">Daily Usage</span>
+            <span class="text-[11px] font-mono" style="color: var(--text-muted);" data-i18n="dailyReset">24h Window</span>
+          </div>
+          <div class="flex items-baseline gap-1.5 font-mono tabular-nums">
+            <span class="text-2xl font-bold" id="daily-used-val" style="color: var(--text-primary);">__DAILY_GB__</span>
+            <span class="text-xs" style="color: var(--text-secondary);">/ <span id="daily-limit-val">__LIMIT_DAILY_GB__</span> GB</span>
+          </div>
+          <div id="daily-bar" class="pt-1">__DAILY_PROGRESS__</div>
+        </div>
+        <svg id="daily-ring" class="w-16 h-16 shrink-0 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="25" fill="none" stroke="var(--bg-subtle)" stroke-width="5.5"/>
+          <circle id="ring-daily" class="ring-arc" cx="32" cy="32" r="25" fill="none" stroke="var(--accent-alt)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="157.08" stroke-dashoffset="157.08"/>
+        </svg>
+      </div>
+
+      <!-- Subscriber Metadata & Telegram Support -->
+      <div data-reveal class="magnus-panel p-5 flex flex-col justify-between gap-3">
+        <div class="space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-3 pb-1.5 border-b" style="border-color: var(--border-hairline);">
+            <span style="color: var(--text-secondary);" data-i18n="userIdLabel">User ID</span>
+            <span class="font-mono tabular-nums truncate max-w-[165px]" title="__USER_ID__" style="color: var(--text-primary);">__USER_ID__</span>
+          </div>
+          <div class="flex items-center justify-between gap-3 pb-1.5 border-b" style="border-color: var(--border-hairline);">
+            <span style="color: var(--text-secondary);" data-i18n="expires">Expires</span>
+            <span class="font-mono tabular-nums" style="color: var(--text-primary);">__EXPIRY_DATE__</span>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <span style="color: var(--text-secondary);" data-i18n="supportLabel">Support</span>
+            <a href="https://t.me/KhodePICKO" target="_blank" rel="noopener noreferrer" class="font-mono font-bold hover:underline" style="color: var(--accent);">
+              support: t.me/KhodePICKO
+            </a>
+          </div>
+        </div>
+        <p class="text-[11px] leading-relaxed" style="color: var(--text-muted);" data-i18n="supportDesc">
+          Need assistance or configuration help? Reach out directly via Telegram support.
+        </p>
+      </div>
+    </section>
+
+    <!-- Interactive Endpoint Console -->
+    <section id="endpoint-vault" data-reveal class="magnus-panel p-6 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-lg font-bold" style="color: var(--text-primary);" data-i18n="universalLink">Universal Subscription Console</h2>
+          <p class="text-xs mt-1" style="color: var(--text-secondary);" data-i18n="universalDesc">Switch formats below or copy the smart auto-detecting subscription endpoint.</p>
+        </div>
+
+        <div class="flex items-center gap-1 p-1 rounded-xl overflow-x-auto shrink-0" style="background-color: var(--bg-subtle);" role="tablist">
+          <button onclick="selectActiveFormat('normal', this)" class="fmt-tab active px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0">Universal</button>
+          <button onclick="selectActiveFormat('raw', this)" class="fmt-tab px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0">Raw</button>
+          <button onclick="selectActiveFormat('base64', this)" class="fmt-tab px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0">Base64</button>
+          <button onclick="selectActiveFormat('singbox', this)" class="fmt-tab px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0">Sing-box</button>
+          <button onclick="selectActiveFormat('clash', this)" class="fmt-tab px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0">Clash</button>
+          <button onclick="selectActiveFormat('vjson', this)" class="fmt-tab px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0">v2rayN</button>
+          <button onclick="selectActiveFormat('gaming', this)" class="fmt-tab px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0" data-i18n="fmtGaming">Gaming</button>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <input type="text" id="active-endpoint-display" value="__SYNC_NORMAL__" readonly class="input-field flex-1 px-4 py-3 text-xs font-mono" aria-label="Selected subscription link" />
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="copyLink('active-endpoint-display')" class="btn-primary px-5 py-3 text-xs flex items-center gap-2 whitespace-nowrap shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span data-i18n="copy">Copy</span>
+          </button>
+          <button onclick="showQRModal(document.getElementById('active-endpoint-display').value)" class="btn-secondary px-3.5 py-3 text-xs flex items-center justify-center shrink-0" title="Show QR Code" aria-label="Show QR Code">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <input type="text" id="link-normal" value="__SYNC_NORMAL__" readonly class="hidden" aria-hidden="true" />
+      <input type="text" id="link-raw" value="__SYNC_RAW__" readonly class="hidden" aria-hidden="true" />
+    </section>
+
+    <!-- Individual Configs Browser (Copy + QR + Copy All) -->
+    <section id="configs-browser" data-reveal class="magnus-panel p-6 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b" style="border-color: var(--border-hairline);">
+        <div>
+          <div class="flex items-baseline gap-2.5">
+            <h2 class="font-display text-base sm:text-lg font-bold" style="color: var(--text-primary);" data-i18n="configsTitle">Individual Configurations</h2>
+            <span id="configs-count" class="text-xs font-mono font-bold tabular-nums" style="color: var(--accent);">0</span>
+          </div>
+          <p class="text-xs mt-1" style="color: var(--text-secondary);" data-i18n="configsDesc">Inspect active node links individually, copy a single config, scan its QR code, or copy the full list.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div id="configs-mode-tabs" class="flex items-center gap-1 p-1 rounded-xl shrink-0" style="background-color: var(--bg-subtle);" role="tablist">
+            <button type="button" onclick="setConfigsOutputMode('uri', this)" class="fmt-tab active px-3 py-1.5 text-xs font-semibold whitespace-nowrap" data-i18n="modeUri">Standard URI</button>
+            <button type="button" onclick="setConfigsOutputMode('gaming', this)" class="fmt-tab px-3 py-1.5 text-xs font-semibold whitespace-nowrap" data-i18n="modeGaming">Gaming JSON</button>
+          </div>
+          <button type="button" onclick="loadIndividualConfigs(true)" class="btn-secondary px-3.5 py-2 text-xs flex items-center gap-1.5 whitespace-nowrap shrink-0">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span data-i18n="refresh">Refresh</span>
+          </button>
+          <button type="button" onclick="copyAllConfigs()" class="btn-primary px-4 py-2 text-xs flex items-center gap-1.5 whitespace-nowrap shrink-0">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span data-i18n="copyAllConfigs">Copy All Configs</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <input type="text" id="configs-filter" oninput="renderIndividualConfigs()" data-i18n-ph="configsFilterPh" placeholder="Filter by node name, protocol, or host..." class="input-field flex-1 px-3.5 py-2.5 text-xs" />
+        <div id="configs-proto-tabs" class="flex items-center gap-1 p-1 rounded-xl shrink-0 overflow-x-auto" style="background-color: var(--bg-subtle);" role="tablist">
+          <button type="button" onclick="setConfigsProto('all', this)" class="fmt-tab active px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap">All</button>
+          <button type="button" onclick="setConfigsProto('vless', this)" class="fmt-tab px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap">VLESS</button>
+          <button type="button" onclick="setConfigsProto('trojan', this)" class="fmt-tab px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap">Trojan</button>
+        </div>
+      </div>
+
+      <div id="configs-list" class="max-h-[420px] overflow-y-auto divide-y" style="border-color: var(--border-hairline);">
+        <p class="py-8 text-center text-xs font-mono" style="color: var(--text-muted);" data-i18n="configsLoading">Loading individual configurations...</p>
+      </div>
+    </section>
+
+    <!-- Bottom 2-Column Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Explicit Format Endpoints -->
+      <section id="client-formats" data-reveal class="lg:col-span-7 magnus-panel p-6 space-y-4">
+        <div>
+          <h2 class="font-display text-base font-bold" style="color: var(--text-primary);" data-i18n="availableFormats">Explicit Format Endpoints</h2>
+          <p class="text-xs mt-1" style="color: var(--text-secondary);" data-i18n="formatsDesc">Direct fixed-format endpoints for manual client import.</p>
+        </div>
+
+        <div class="divide-y" style="border-color: var(--border-hairline);">
+          <div class="py-3 first:pt-0 flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div class="sm:w-32 shrink-0">
+              <div class="text-xs font-semibold" style="color: var(--text-primary);">Raw URI List</div>
+              <div class="text-[11px] font-mono" style="color: var(--text-muted);">?flag=raw</div>
+            </div>
+            <div class="flex flex-1 items-center gap-2 min-w-0">
+              <input type="text" id="link-raw-fmt" readonly class="input-field flex-1 min-w-0 px-3 py-2 text-xs font-mono" aria-label="Raw subscription link" />
+              <button onclick="copyLink('link-raw-fmt')" class="btn-secondary px-3 py-2 text-xs whitespace-nowrap shrink-0" data-i18n="copy">Copy</button>
+              <button onclick="showQRModal(document.getElementById('link-raw-fmt').value)" class="btn-secondary p-2 shrink-0" aria-label="Show Raw QR">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="py-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div class="sm:w-32 shrink-0">
+              <div class="text-xs font-semibold" style="color: var(--text-primary);">Base64 Bundle</div>
+              <div class="text-[11px] font-mono" style="color: var(--text-muted);">?flag=base64</div>
+            </div>
+            <div class="flex flex-1 items-center gap-2 min-w-0">
+              <input type="text" id="link-base64-fmt" readonly class="input-field flex-1 min-w-0 px-3 py-2 text-xs font-mono" aria-label="Base64 subscription link" />
+              <button onclick="copyLink('link-base64-fmt')" class="btn-secondary px-3 py-2 text-xs whitespace-nowrap shrink-0" data-i18n="copy">Copy</button>
+              <button onclick="showQRModal(document.getElementById('link-base64-fmt').value)" class="btn-secondary p-2 shrink-0" aria-label="Show Base64 QR">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="py-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div class="sm:w-32 shrink-0">
+              <div class="text-xs font-semibold" style="color: var(--text-primary);">Sing-box</div>
+              <div class="text-[11px] font-mono" style="color: var(--text-muted);">?flag=singbox</div>
+            </div>
+            <div class="flex flex-1 items-center gap-2 min-w-0">
+              <input type="text" id="link-singbox-fmt" readonly class="input-field flex-1 min-w-0 px-3 py-2 text-xs font-mono" aria-label="Sing-box subscription link" />
+              <button onclick="copyLink('link-singbox-fmt')" class="btn-secondary px-3 py-2 text-xs whitespace-nowrap shrink-0" data-i18n="copy">Copy</button>
+              <button onclick="showQRModal(document.getElementById('link-singbox-fmt').value)" class="btn-secondary p-2 shrink-0" aria-label="Show Sing-box QR">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="py-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div class="sm:w-32 shrink-0">
+              <div class="text-xs font-semibold" style="color: var(--text-primary);">Clash Meta</div>
+              <div class="text-[11px] font-mono" style="color: var(--text-muted);">?flag=clash</div>
+            </div>
+            <div class="flex flex-1 items-center gap-2 min-w-0">
+              <input type="text" id="link-clash-fmt" readonly class="input-field flex-1 min-w-0 px-3 py-2 text-xs font-mono" aria-label="Clash subscription link" />
+              <button onclick="copyLink('link-clash-fmt')" class="btn-secondary px-3 py-2 text-xs whitespace-nowrap shrink-0" data-i18n="copy">Copy</button>
+              <button onclick="showQRModal(document.getElementById('link-clash-fmt').value)" class="btn-secondary p-2 shrink-0" aria-label="Show Clash QR">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="py-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div class="sm:w-32 shrink-0">
+              <div class="text-xs font-semibold" style="color: var(--text-primary);">v2rayN JSON</div>
+              <div class="text-[11px] font-mono" style="color: var(--text-muted);">?flag=vjson</div>
+            </div>
+            <div class="flex flex-1 items-center gap-2 min-w-0">
+              <input type="text" id="link-v2rayn-fmt" readonly class="input-field flex-1 min-w-0 px-3 py-2 text-xs font-mono" aria-label="v2rayN JSON subscription link" />
+              <button onclick="copyLink('link-v2rayn-fmt')" class="btn-secondary px-3 py-2 text-xs whitespace-nowrap shrink-0" data-i18n="copy">Copy</button>
+              <button onclick="showQRModal(document.getElementById('link-v2rayn-fmt').value)" class="btn-secondary p-2 shrink-0" aria-label="Show v2rayN QR">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="py-3 last:pb-0 flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div class="sm:w-32 shrink-0">
+              <div class="text-xs font-semibold" style="color: var(--text-primary);" data-i18n="gamingFormatName">Gaming JSON</div>
+              <div class="text-[11px] font-mono" style="color: var(--accent);">?flag=gaming</div>
+            </div>
+            <div class="flex flex-1 items-center gap-2 min-w-0">
+              <input type="text" id="link-gaming-fmt" readonly class="input-field flex-1 min-w-0 px-3 py-2 text-xs font-mono" aria-label="Gaming JSON subscription link" />
+              <button onclick="copyLink('link-gaming-fmt')" class="btn-secondary px-3 py-2 text-xs whitespace-nowrap shrink-0" data-i18n="copy">Copy</button>
+              <button onclick="showQRModal(document.getElementById('link-gaming-fmt').value)" class="btn-secondary p-2 shrink-0" aria-label="Show Gaming QR">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- One-Click Client Import & Decoded Configs -->
+      <section id="quick-import" data-reveal class="lg:col-span-5 magnus-panel p-6 space-y-4">
+        <div>
+          <h2 class="font-display text-base font-bold" style="color: var(--text-primary);" data-i18n="oneClickImport">One-Click Client Import</h2>
+          <p class="text-xs mt-1" style="color: var(--text-secondary);" data-i18n="oneClickDesc">Direct launch in supported apps.</p>
+        </div>
+
+        <div class="flex items-center gap-1 p-1 rounded-lg" style="background-color: var(--bg-subtle);">
+          <button onclick="filterClients('all', this)" class="fmt-tab active flex-1 py-1.5 text-[11px] font-semibold whitespace-nowrap">All</button>
+          <button onclick="filterClients('android', this)" class="fmt-tab flex-1 py-1.5 text-[11px] font-semibold whitespace-nowrap">Android</button>
+          <button onclick="filterClients('apple', this)" class="fmt-tab flex-1 py-1.5 text-[11px] font-semibold whitespace-nowrap">iOS / Mac</button>
+          <button onclick="filterClients('desktop', this)" class="fmt-tab flex-1 py-1.5 text-[11px] font-semibold whitespace-nowrap">Desktop</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3" id="client-launch-grid">
+          <a data-platform="android" id="v2rayng-link" href="v2rayng://install-sub?url=__SYNC_NORMAL__&name=__USER_NAME__" class="app-tile p-3.5 text-xs flex flex-col items-start justify-between gap-2">
+            <span class="font-display font-bold text-sm">v2rayNG</span>
+            <span class="text-[11px] font-mono" style="color: var(--accent);">Android →</span>
+          </a>
+          <a data-platform="desktop" href="v2rayn://install-sub?url=__SYNC_NORMAL__&name=__USER_NAME__" class="app-tile p-3.5 text-xs flex flex-col items-start justify-between gap-2">
+            <span class="font-display font-bold text-sm">v2rayN</span>
+            <span class="text-[11px] font-mono" style="color: var(--accent);">Windows / Linux →</span>
+          </a>
+          <a data-platform="apple" href="shadowrocket://add/sub://__SYNC_NORMAL_BASE64__?title=__USER_NAME__" class="app-tile p-3.5 text-xs flex flex-col items-start justify-between gap-2">
+            <span class="font-display font-bold text-sm">Shadowrocket</span>
+            <span class="text-[11px] font-mono" style="color: var(--accent);">iOS →</span>
+          </a>
+          <a data-platform="apple" href="streisand://import/__SYNC_NORMAL__" class="app-tile p-3.5 text-xs flex flex-col items-start justify-between gap-2">
+            <span class="font-display font-bold text-sm">Streisand</span>
+            <span class="text-[11px] font-mono" style="color: var(--accent);">iOS / macOS →</span>
+          </a>
+        </div>
+
+        <div class="pt-2 space-y-2.5 border-t" style="border-color: var(--border-hairline);">
+          <button onclick="fetchDecodedRawContent()" class="btn-secondary w-full px-4 py-2.5 text-xs flex items-center justify-center gap-2 whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span data-i18n="parsedContent">Copy Decoded Configs</span>
+          </button>
+          <a href="https://t.me/KhodePICKO" target="_blank" rel="noopener noreferrer" class="btn-primary w-full py-2.5 px-4 text-xs flex items-center justify-center gap-2 whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.2-.08-.06-.19-.04-.27-.02-.12.02-1.96 1.25-5.54 3.69-.52.36-1 .53-1.42.52-.47-.01-1.37-.26-2.03-.48-.82-.27-1.47-.42-1.42-.88.03-.24.37-.49 1.03-.74 4.04-1.76 6.74-2.92 8.09-3.48 3.85-1.6 4.65-1.88 5.17-1.89.11 0 .37.03.54.17.14.12.18.28.2.45-.02.07-.02.18-.03.25z"/></svg>
+            <span class="font-mono">support: t.me/KhodePICKO</span>
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="pt-5 border-t flex flex-col sm:flex-row items-center justify-between gap-4 text-xs" style="border-color: var(--border-hairline); color: var(--text-muted);">
+      <span>ExPICKO Panel · Subscription Portal</span>
+      <a href="https://t.me/KhodePICKO" target="_blank" rel="noopener noreferrer" class="font-mono hover:underline" style="color: var(--accent);">
+        support: t.me/KhodePICKO
+      </a>
+    </footer>
+  </main>
+
+  <!-- QR Modal -->
+  <div id="qr-modal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4 transition-opacity duration-200 opacity-0" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+    <div class="magnus-panel modal-card w-full max-w-sm p-6 relative transition-transform duration-200 scale-95">
+      <button onclick="closeQRModal()" class="absolute top-4 end-4 p-1.5 rounded-lg hover:opacity-70 transition-opacity" style="color: var(--text-secondary);" aria-label="Close modal">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+      <h3 class="font-display text-base font-bold mb-4 text-center" style="color: var(--text-primary);" id="qr-title">Scan QR Code</h3>
+      <div class="bg-white p-3 rounded-lg mx-auto w-fit mb-4">
+        <img id="qr-img" src="" alt="Subscription QR Code" class="w-48 h-48 sm:w-52 sm:h-52" />
+      </div>
+      <p id="qr-text" class="text-xs text-center font-mono break-all mb-4 px-3 py-2 rounded-lg border" style="color: var(--text-secondary); background-color: var(--bg-subtle); border-color: var(--border-hairline);"></p>
+      <button onclick="closeQRModal()" class="btn-primary w-full py-2.5 text-xs" data-i18n="close">Close</button>
+    </div>
+  </div>
+
+  <!-- Gaming JSON Viewer Modal -->
+  <div id="json-modal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4 transition-opacity duration-200 opacity-0" role="dialog" aria-modal="true" aria-labelledby="json-modal-title">
+    <div class="magnus-panel modal-card w-full max-w-xl p-6 relative transition-transform duration-200 scale-95 flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between gap-3 pb-3 mb-4 border-b shrink-0" style="border-color: var(--border-hairline);">
+        <h3 class="font-display text-base font-bold truncate" style="color: var(--text-primary);" id="json-modal-title">Gaming JSON</h3>
+        <button onclick="closeJsonModal()" class="p-1.5 rounded-lg hover:opacity-70 transition-opacity shrink-0" style="color: var(--text-secondary);" aria-label="Close modal">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <pre id="json-modal-pre" dir="ltr" class="flex-1 min-h-0 overflow-auto p-4 rounded-xl border text-[11px] font-mono leading-relaxed select-all" style="background-color: var(--bg-subtle); border-color: var(--border-hairline); color: var(--text-primary);"></pre>
+      <div class="flex items-center justify-end gap-2.5 pt-4 mt-4 border-t shrink-0" style="border-color: var(--border-hairline);">
+        <button onclick="closeJsonModal()" class="btn-secondary px-4 py-2 text-xs" data-i18n="close">Close</button>
+        <button onclick="copyJsonModalContent()" class="btn-primary px-5 py-2 text-xs" data-i18n="copy">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl border shadow-xl font-semibold text-xs z-50 transition-all duration-200 transform -translate-y-4 opacity-0 pointer-events-none flex items-center gap-2" style="background-color: var(--bg-surface); border-color: var(--border-strong); color: var(--text-primary);">
+    <span>Copied</span>
+  </div>
+
+  <script>
+    const I18N = {
+      en: {
+        navOverview: "Overview",
+        navUniversal: "Endpoints",
+        navConfigs: "Configs",
+        navFormats: "Formats",
+        navApps: "Clients",
+        portalKicker: "ExPICKO Subscription Terminal",
+        copyUniversal: "Copy Subscription",
+        totalUsage: "Total Usage",
+        dailyUsage: "Daily Usage",
+        lifetimeQuota: "Cycle",
+        dailyReset: "24h Window",
+        userIdLabel: "User ID",
+        expires: "Expires",
+        supportLabel: "Support",
+        supportDesc: "Need assistance or configuration help? Reach out directly via Telegram support.",
+        universalLink: "Universal Subscription Console",
+        universalDesc: "Switch formats below or copy the smart auto-detecting subscription endpoint.",
+        configsTitle: "Individual Configurations",
+        configsDesc: "Inspect active node links individually, copy a single config, scan its QR code, or copy the full list.",
+        configsFilterPh: "Filter by node name, protocol, or host...",
+        configsLoading: "Loading individual configurations...",
+        configsEmpty: "No matching configurations available.",
+        configsError: "Could not load individual configurations.",
+        copyAllConfigs: "Copy All Configs",
+        allConfigsCopied: "All configurations copied!",
+        refresh: "Refresh",
+        qrBtn: "QR",
+        fmtGaming: "Gaming",
+        gamingFormatName: "Gaming JSON",
+        modeUri: "Standard URI",
+        modeGaming: "Gaming JSON",
+        viewJson: "JSON",
+        copyGaming: "Copy Gaming",
+        gamingCopied: "Gaming JSON copied!",
+        allGamingCopied: "All Gaming JSON configs copied!",
+        availableFormats: "Explicit Format Endpoints",
+        formatsDesc: "Direct fixed-format endpoints for manual client import.",
+        oneClickImport: "One-Click Client Import",
+        oneClickDesc: "Direct launch in supported apps.",
+        parsedContent: "Copy Decoded Configs",
+        copy: "Copy",
+        close: "Close",
+        qrTitle: "Scan QR Code",
+        copied: "Copied to clipboard",
+        decodedCopied: "Decoded configs copied to clipboard",
+        decodedError: "Failed to retrieve raw configs",
+        used: "Used",
+        unlimitedPlan: "Unlimited Plan",
+        noDailyLimit: "No Daily Limit",
+        statusActive: "Active",
+        statusPaused: "Paused",
+        statusExpired: "Expired",
+        statusLimit: "Quota Reached",
+        statusDailyLimit: "Daily Limit Reached"
+      },
+      fa: {
+        navOverview: "نمای کلی",
+        navUniversal: "لینک هوشمند",
+        navConfigs: "کانفیگ‌ها",
+        navFormats: "فرمت‌ها",
+        navApps: "کلاینت‌ها",
+        portalKicker: "ترمینال اشتراک ماگنوس",
+        copyUniversal: "کپی لینک اشتراک",
+        totalUsage: "مصرف کل",
+        dailyUsage: "مصرف روزانه",
+        lifetimeQuota: "دوره کل",
+        dailyReset: "بازه ۲۴ ساعته",
+        userIdLabel: "شناسه کاربری",
+        expires: "تاریخ انقضا",
+        supportLabel: "پشتیبانی",
+        supportDesc: "برای دریافت راهنمایی یا رفع مشکل اتصال می‌توانید با پشتیبانی تلگرام در ارتباط باشید.",
+        universalLink: "کنسول لینک هوشمند و فرمت‌ها",
+        universalDesc: "فرمت دلخواه را انتخاب کنید یا لینک هوشمند با تشخیص خودکار کلاینت را کپی نمایید.",
+        configsTitle: "کانفیگ‌های تکی و اختصاصی",
+        configsDesc: "دریافت تکی هر کانفیگ به صورت لینک استاندارد یا فرمت گیمینگ (JSON)، نمایش کد QR و کپی یکجای تمامی کانفیگ‌ها.",
+        configsFilterPh: "جستجو بر اساس نام نود، پروتکل یا آدرس...",
+        configsLoading: "در حال دریافت لیست کانفیگ‌ها...",
+        configsEmpty: "هیچ کانفیگی برای نمایش یافت نشد.",
+        configsError: "خطا در دریافت لیست کانفیگ‌ها.",
+        copyAllConfigs: "کپی همه کانفیگ‌ها",
+        allConfigsCopied: "تمامی کانفیگ‌ها در حافظه کپی شدند!",
+        refresh: "بروزرسانی",
+        qrBtn: "کیوآر",
+        fmtGaming: "گیمینگ",
+        gamingFormatName: "فرمت گیمینگ (JSON)",
+        modeUri: "لینک استاندارد",
+        modeGaming: "فرمت گیمینگ",
+        viewJson: "نمایش JSON",
+        copyGaming: "کپی گیمینگ",
+        gamingCopied: "کانفیگ گیمینگ (JSON) کپی شد!",
+        allGamingCopied: "تمامی کانفیگ‌های گیمینگ کپی شدند!",
+        availableFormats: "لینک‌های فرمت اختصاصی",
+        formatsDesc: "لینک مستقیم هر فرمت برای وارد کردن دستی در کلاینت.",
+        oneClickImport: "اتصال سریع به برنامه‌ها",
+        oneClickDesc: "افزودن مستقیم اشتراک در اپلیکیشن‌های پشتیبانی‌شده.",
+        parsedContent: "کپی کانفیگ‌های رمزگشایی‌شده",
+        copy: "کپی",
+        close: "بستن",
+        qrTitle: "اسکن کد QR",
+        copied: "در حافظه کپی شد",
+        decodedCopied: "کانفیگ‌های رمزگشایی‌شده کپی شدند",
+        decodedError: "خطا در دریافت کانفیگ‌ها",
+        used: "مصرف‌شده",
+        unlimitedPlan: "حجم نامحدود",
+        noDailyLimit: "بدون محدودیت روزانه",
+        statusActive: "فعال",
+        statusPaused: "متوقف شده",
+        statusExpired: "منقضی شده",
+        statusLimit: "اتمام حجم",
+        statusDailyLimit: "اتمام حجم روزانه"
+      }
+    };
+
+    let currentLang = 'fa';
+    let isDark = true;
+
+    function safeBtoa(str) {
+      try {
+        const bytes = new TextEncoder().encode(str);
+        let binary = '';
+        for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+        return btoa(binary);
+      } catch (e) {
+        return btoa(str);
+      }
+    }
+
+    function safeAtob(str) {
+      try {
+        const binary = atob(str);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      } catch (e) {
+        return atob(str);
+      }
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      const label = document.getElementById('theme-label');
+      if (isDark) {
+        html.classList.add('dark');
+        if (icon) icon.textContent = '☀️';
+        if (label) label.textContent = currentLang === 'fa' ? 'روشن' : 'Light';
+      } else {
+        html.classList.remove('dark');
+        if (icon) icon.textContent = '🌙';
+        if (label) label.textContent = currentLang === 'fa' ? 'تیره' : 'Dark';
+      }
+    }
+
+    function toggleTheme() {
+      isDark = !isDark;
+      try { localStorage.setItem('magnus-sub-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      applyTheme();
+    }
+
+    function applyLang() {
+      const t = I18N[currentLang];
+      document.documentElement.dir = currentLang === 'fa' ? 'rtl' : 'ltr';
+      document.documentElement.lang = currentLang;
+      const langIcon = document.getElementById('lang-icon');
+      if (langIcon) langIcon.textContent = currentLang === 'fa' ? 'EN' : 'FA';
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (!key) return;
+        if (key === 'used' && el.textContent.includes('%')) {
+          const pct = el.textContent.split('%')[0];
+          el.textContent = pct + '% ' + t.used;
+        } else if (t[key]) {
+          el.textContent = t[key];
+        }
+      });
+
+      document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+        const key = el.getAttribute('data-i18n-ph');
+        if (key && t[key]) el.placeholder = t[key];
+      });
+
+      const badge = document.getElementById('status-badge');
+      if (badge) {
+        const rawCode = (badge.dataset.status || badge.textContent || 'active').trim();
+        badge.dataset.status = rawCode.includes(TOK.statusCode) ? 'active' : rawCode;
+        const code = badge.dataset.status;
+        const map = {
+          active: { text: t.statusActive, color: 'var(--emerald-text)' },
+          paused: { text: t.statusPaused, color: 'var(--amber-text)' },
+          expired: { text: t.statusExpired, color: 'var(--crimson-text)' },
+          limit: { text: t.statusLimit, color: 'var(--crimson-text)' },
+          dailyLimit: { text: t.statusDailyLimit, color: 'var(--amber-text)' }
+        };
+        const st = map[code] || map.active;
+        badge.textContent = st.text;
+        badge.style.color = st.color;
+      }
+      applyTheme();
+    }
+
+    function toggleLang() {
+      currentLang = currentLang === 'en' ? 'fa' : 'en';
+      try { localStorage.setItem('magnus-sub-lang', currentLang); } catch (e) {}
+      applyLang();
+      if (typeof renderIndividualConfigs === 'function') renderIndividualConfigs();
+    }
+
+    function selectActiveFormat(fmt, btn) {
+      document.querySelectorAll('#endpoint-vault .fmt-tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const idMap = {
+        normal: 'link-normal',
+        raw: 'link-raw-fmt',
+        base64: 'link-base64-fmt',
+        singbox: 'link-singbox-fmt',
+        clash: 'link-clash-fmt',
+        vjson: 'link-v2rayn-fmt',
+        gaming: 'link-gaming-fmt'
+      };
+      const srcEl = document.getElementById(idMap[fmt] || 'link-normal');
+      const dstEl = document.getElementById('active-endpoint-display');
+      if (srcEl && dstEl) dstEl.value = srcEl.value;
+    }
+
+    function filterClients(platform, btn) {
+      document.querySelectorAll('#quick-import .fmt-tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.querySelectorAll('#client-launch-grid > a').forEach(card => {
+        const p = card.getAttribute('data-platform');
+        card.style.display = (platform === 'all' || p === platform) ? '' : 'none';
+      });
+    }
+
+    function updateRings() {
+      const C = 157.08;
+      const setRing = (ringId, usedId, limitId) => {
+        const ring = document.getElementById(ringId);
+        const uEl = document.getElementById(usedId);
+        const lEl = document.getElementById(limitId);
+        if (!ring || !uEl || !lEl) return;
+        const used = parseFloat(uEl.textContent) || 0;
+        const lim = parseFloat(lEl.textContent);
+        const ratio = (!isNaN(lim) && lim > 0) ? Math.min(1, Math.max(0.04, used / lim)) : (used > 0 ? 0.35 : 0.04);
+        ring.style.strokeDashoffset = String(C * (1 - ratio));
+      };
+      setRing('ring-total', 'total-used-val', 'total-limit-val');
+      setRing('ring-daily', 'daily-used-val', 'daily-limit-val');
+    }
+
+    async function copyLink(inputId) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      const val = el.value;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(val);
+        } else {
+          el.select();
+          document.execCommand('copy');
+        }
+        showToast(I18N[currentLang].copied);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = val;
+        ta.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (err) {}
+        document.body.removeChild(ta);
+        showToast(I18N[currentLang].copied);
+      }
+    }
+
+    const TOK = {
+      userName: '__' + 'USER_NAME' + '__',
+      userId: '__' + 'USER_ID' + '__',
+      expiryDate: '__' + 'EXPIRY_DATE' + '__',
+      statusCode: '__' + 'STATUS_CODE' + '__',
+      totalGb: '__' + 'TOTAL_GB' + '__',
+      limitTotalGb: '__' + 'LIMIT_TOTAL_GB' + '__',
+      dailyGb: '__' + 'DAILY_GB' + '__',
+      limitDailyGb: '__' + 'LIMIT_DAILY_GB' + '__',
+      syncNormalB64: '__' + 'SYNC_NORMAL_BASE64' + '__',
+      syncNormal: '__' + 'SYNC_NORMAL' + '__',
+      syncRaw: '__' + 'SYNC_RAW' + '__'
+    };
+
+    function getSsrUserName() {
+      const badge = document.getElementById('user-badge');
+      const txt = badge ? badge.textContent.trim() : '';
+      return (!txt || txt.includes(TOK.userName)) ? 'Default' : txt;
+    }
+
+    function resolveSubscriptionUrl() {
+      const linkEl = document.getElementById('link-normal');
+      let normalLink = linkEl ? (linkEl.value || '').trim() : '';
+      if (!normalLink || normalLink.includes(TOK.syncNormal)) {
+        const currentUrl = new URL(window.location.href);
+        const subParam = currentUrl.searchParams.get('sub');
+        const pathParts = currentUrl.pathname.split('/').filter(Boolean);
+        if (pathParts.length > 0 && !pathParts[0].endsWith('.html')) {
+          normalLink = currentUrl.origin + '/' + pathParts[0] + (subParam ? '?sub=' + encodeURIComponent(subParam) : '');
+        } else {
+          normalLink = currentUrl.origin + '/sync' + (subParam ? '?sub=' + encodeURIComponent(subParam) : '');
+        }
+      }
+      return normalLink;
+    }
+
+    async function copyPlainText(text, toastMsg) {
+      if (!text) return false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const temp = document.createElement('textarea');
+          temp.value = text;
+          temp.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand('copy');
+          document.body.removeChild(temp);
+        }
+        showToast(toastMsg || I18N[currentLang].copied);
+        return true;
+      } catch (e) {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
+        document.body.appendChild(temp);
+        temp.select();
+        try { document.execCommand('copy'); } catch (err) {}
+        document.body.removeChild(temp);
+        showToast(toastMsg || I18N[currentLang].copied);
+        return true;
+      }
+    }
+
+    function escapeHtmlSafe(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function parseConfigLines(rawText) {
+      let decoded = String(rawText || '').trim();
+      if (!decoded) return [];
+      const hasScheme = /^(vless|trojan|vmess|ss|hysteria2|hy2|tuic):\/\//im.test(decoded);
+      if (!hasScheme) {
+        decoded = safeAtob(decoded).trim();
+      }
+      const lines = decoded.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const schemeRe = /^(vless|trojan|vmess|ss|hysteria2|hy2|tuic):\/\//i;
+      const items = [];
+      lines.forEach((uri, idx) => {
+        if (!schemeRe.test(uri)) return;
+        const proto = uri.split('://')[0].toLowerCase();
+        let remark = '';
+        const hashIdx = uri.indexOf('#');
+        if (hashIdx !== -1) {
+          const rawFrag = uri.slice(hashIdx + 1);
+          try { remark = decodeURIComponent(rawFrag); } catch (e) { remark = rawFrag; }
+        }
+        if (!remark && proto === 'vmess') {
+          try {
+            const payload = safeAtob(uri.slice(8).split('#')[0].trim());
+            const obj = JSON.parse(payload);
+            if (obj && obj.ps) remark = String(obj.ps);
+          } catch (e) {}
+        }
+        if (!remark) remark = proto.toUpperCase() + ' Node #' + (items.length + 1);
+
+        let endpoint = '';
+        if (proto === 'vmess') {
+          try {
+            const obj = JSON.parse(safeAtob(uri.slice(8).split('#')[0].trim()));
+            if (obj && obj.add) endpoint = obj.add + (obj.port ? ':' + obj.port : '');
+          } catch (e) {}
+        } else {
+          const noFrag = hashIdx !== -1 ? uri.slice(0, hashIdx) : uri;
+          const noQuery = noFrag.split('?')[0];
+          const atIdx = noQuery.lastIndexOf('@');
+          if (atIdx !== -1) endpoint = noQuery.slice(atIdx + 1);
+        }
+        items.push({ idx: items.length, uri, proto, remark: remark.trim(), endpoint: endpoint.trim() });
+      });
+      return items;
+    }
+
+    window.__loadedConfigs = [];
+    window.__configsProto = 'all';
+    window.__configsOutputMode = 'uri';
+    window.__configsState = 'loading';
+
+    function setConfigsProto(proto, btn) {
+      window.__configsProto = proto || 'all';
+      document.querySelectorAll('#configs-proto-tabs .fmt-tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderIndividualConfigs();
+    }
+
+    function setConfigsOutputMode(mode, btn) {
+      window.__configsOutputMode = mode === 'gaming' ? 'gaming' : 'uri';
+      document.querySelectorAll('#configs-mode-tabs .fmt-tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderIndividualConfigs();
+    }
+
+    function isInfoPlaceholderItem(item) {
+      if (!item) return true;
+      const ep = String(item.endpoint || '');
+      return ep === '127.0.0.1:1080' || String(item.uri || '').includes('00000000-0000-0000-0000-000000000000@127.0.0.1:1080');
+    }
+
+    function buildGamingConfigForItem(item) {
+      if (!item || !item.uri) return null;
+      const proto = item.proto || 'vless';
+      let address = '';
+      let port = 443;
+      let cred = '';
+      let network = 'ws';
+      let security = 'tls';
+      let allowInsecure = false;
+      let fp = 'chrome';
+      let sni = '';
+      let host = '';
+      let wsPath = '/';
+
+      if (proto === 'vmess') {
+        try {
+          const v = JSON.parse(safeAtob(item.uri.slice(8).split('#')[0].trim()));
+          address = String(v.add || '');
+          port = parseInt(v.port || '443', 10) || 443;
+          cred = String(v.id || '');
+          network = String(v.net || 'ws');
+          security = String(v.tls || (port === 443 ? 'tls' : 'none'));
+          fp = String(v.fp || 'chrome');
+          sni = String(v.sni || v.host || address);
+          host = String(v.host || sni || address);
+          wsPath = String(v.path || '/');
+        } catch (e) {}
+      } else {
+        try {
+          const parsed = new URL(item.uri);
+          address = parsed.hostname.replace(/^\[|\]$/g, '');
+          port = parseInt(parsed.port || '443', 10) || 443;
+          cred = decodeURIComponent(parsed.username || '');
+          const q = parsed.searchParams;
+          network = q.get('type') || 'ws';
+          security = q.get('security') || (port === 443 ? 'tls' : 'none');
+          const aiVal = q.get('allowInsecure');
+          allowInsecure = aiVal === '1' || aiVal === 'true';
+          fp = q.get('fp') || 'chrome';
+          sni = q.get('sni') || q.get('host') || address;
+          host = q.get('host') || sni || address;
+          wsPath = q.get('path') || '/';
+        } catch (e) {
+          const noFrag = String(item.uri || '').split('#')[0];
+          const qSplit = noFrag.split('?');
+          const authPart = (qSplit[0].split('://')[1] || '');
+          const atIdx = authPart.lastIndexOf('@');
+          const hostPort = atIdx !== -1 ? authPart.slice(atIdx + 1) : authPart;
+          cred = atIdx !== -1 ? decodeURIComponent(authPart.slice(0, atIdx)) : '';
+          if (hostPort.startsWith('[')) {
+            const endBr = hostPort.indexOf(']');
+            address = endBr !== -1 ? hostPort.slice(1, endBr) : hostPort.replace(/[\[\]]/g, '');
+            const afterBr = endBr !== -1 ? hostPort.slice(endBr + 1) : '';
+            if (afterBr.startsWith(':')) port = parseInt(afterBr.slice(1), 10) || 443;
+          } else {
+            const lastCol = hostPort.lastIndexOf(':');
+            if (lastCol !== -1) {
+              address = hostPort.slice(0, lastCol);
+              port = parseInt(hostPort.slice(lastCol + 1), 10) || 443;
+            } else {
+              address = hostPort;
+            }
+          }
+          const q = new URLSearchParams(qSplit[1] || '');
+          network = q.get('type') || 'ws';
+          security = q.get('security') || (port === 443 ? 'tls' : 'none');
+          const aiVal = q.get('allowInsecure');
+          allowInsecure = aiVal === '1' || aiVal === 'true';
+          fp = q.get('fp') || 'chrome';
+          sni = q.get('sni') || q.get('host') || address;
+          host = q.get('host') || sni || address;
+          wsPath = q.get('path') || '/';
+        }
+      }
+
+      const outboundSettings = proto === 'trojan'
+        ? {
+            address: address,
+            level: 8,
+            password: cred,
+            port: port
+          }
+        : {
+            address: address,
+            encryption: 'none',
+            id: cred,
+            level: 8,
+            port: port
+          };
+
+      const streamSettings = {
+        network: network,
+        security: security
+      };
+      if (security === 'tls') {
+        streamSettings.tlsSettings = {
+          allowInsecure: allowInsecure,
+          fingerprint: fp,
+          serverName: sni
+        };
+      }
+      if (network === 'ws') {
+        streamSettings.wsSettings = {
+          host: host,
+          path: wsPath
+        };
+      }
+
+      return {
+        dns: {
+          servers: ['1.1.1.1', '8.8.8.8'],
+          tag: 'dns-module'
+        },
+        inbounds: [
+          {
+            listen: '127.0.0.1',
+            port: 10808,
+            protocol: 'socks',
+            settings: {
+              auth: 'noauth',
+              udp: true,
+              userLevel: 8
+            },
+            sniffing: {
+              destOverride: ['http', 'tls', 'quic'],
+              enabled: true,
+              routeOnly: false
+            },
+            tag: 'socks'
+          }
+        ],
+        log: {
+          loglevel: 'warning'
+        },
+        outbounds: [
+          {
+            mux: {
+              concurrency: -1,
+              enabled: false
+            },
+            protocol: proto === 'trojan' ? 'trojan' : 'vless',
+            settings: outboundSettings,
+            streamSettings: streamSettings,
+            tag: 'proxy'
+          },
+          {
+            protocol: 'freedom',
+            streamSettings: {
+              network: 'tcp',
+              sockopt: {
+                domainStrategy: 'UseIP'
+              }
+            },
+            tag: 'direct'
+          },
+          {
+            protocol: 'blackhole',
+            settings: {},
+            tag: 'block'
+          }
+        ],
+        policy: {
+          levels: {
+            '8': {
+              connIdle: 300,
+              downlinkOnly: 1,
+              handshake: 4,
+              uplinkOnly: 1
+            }
+          },
+          system: {
+            statsOutboundUplink: true,
+            statsOutboundDownlink: true
+          }
+        },
+        remarks: item.remark || 'ExPICKO Node',
+        routing: {
+          domainStrategy: 'AsIs',
+          rules: [
+            {
+              network: 'udp',
+              outboundTag: 'direct',
+              type: 'field'
+            },
+            {
+              domain: ['geosite:google'],
+              outboundTag: 'proxy',
+              type: 'field'
+            },
+            {
+              ip: ['ext:geoip-only-cn-private.dat:private'],
+              outboundTag: 'direct',
+              type: 'field'
+            },
+            {
+              domain: ['geosite:private'],
+              outboundTag: 'direct',
+              type: 'field'
+            },
+            {
+              ip: ['ext:geoip-only-cn-private.dat:cn'],
+              outboundTag: 'direct',
+              type: 'field'
+            },
+            {
+              domain: ['geosite:cn'],
+              outboundTag: 'direct',
+              type: 'field'
+            }
+          ]
+        },
+        stats: {}
+      };
+    }
+
+    function getFilteredConfigs() {
+      const q = (document.getElementById('configs-filter')?.value || '').trim().toLowerCase();
+      const protoFilter = window.__configsProto || 'all';
+      const isGaming = window.__configsOutputMode === 'gaming';
+      const all = Array.isArray(window.__loadedConfigs) ? window.__loadedConfigs : [];
+      return all.filter(item => {
+        if (isGaming && isInfoPlaceholderItem(item)) return false;
+        if (protoFilter !== 'all' && item.proto !== protoFilter) return false;
+        if (q) {
+          const hay = (item.remark + ' ' + item.proto + ' ' + item.endpoint + ' ' + item.uri).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderIndividualConfigs() {
+      const listEl = document.getElementById('configs-list');
+      const countEl = document.getElementById('configs-count');
+      if (!listEl) return;
+      const t = I18N[currentLang];
+      const all = Array.isArray(window.__loadedConfigs) ? window.__loadedConfigs : [];
+
+      if (window.__configsState === 'loading') {
+        if (countEl) countEl.textContent = '...';
+        listEl.innerHTML = `<p class="py-8 text-center text-xs font-mono" style="color: var(--text-muted);">${escapeHtmlSafe(t.configsLoading)}</p>`;
+        return;
+      }
+      if (window.__configsState === 'error') {
+        if (countEl) countEl.textContent = '0';
+        listEl.innerHTML = `<p class="py-8 text-center text-xs font-mono" style="color: var(--crimson-text);">${escapeHtmlSafe(t.configsError)}</p>`;
+        return;
+      }
+
+      const visible = getFilteredConfigs();
+      const isGaming = window.__configsOutputMode === 'gaming';
+
+      if (countEl) {
+        countEl.textContent = visible.length === all.length ? String(all.length) : `${visible.length} / ${all.length}`;
+      }
+
+      if (visible.length === 0) {
+        listEl.innerHTML = `<p class="py-8 text-center text-xs font-mono" style="color: var(--text-muted);">${escapeHtmlSafe(t.configsEmpty)}</p>`;
+        return;
+      }
+
+      listEl.innerHTML = visible.map((item, displayIdx) => {
+        const num = String(displayIdx + 1).padStart(2, '0');
+        const protoLabel = item.proto.toUpperCase();
+        const meta = item.endpoint ? `${protoLabel} · ${item.endpoint}` : protoLabel;
+        const canGame = !isInfoPlaceholderItem(item);
+
+        if (isGaming) {
+          return `
+            <div class="py-3 px-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <span class="text-xs font-mono font-bold tabular-nums pt-0.5 shrink-0" style="color: var(--accent);">${num}</span>
+                <div class="min-w-0">
+                  <p class="text-xs sm:text-sm font-semibold truncate" style="color: var(--text-primary);" title="${escapeHtmlSafe(item.remark)}">${escapeHtmlSafe(item.remark)}</p>
+                  <p class="text-[11px] font-mono tabular-nums truncate mt-0.5" style="color: var(--text-muted);">${escapeHtmlSafe(meta)} · Xray Gaming JSON</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 justify-end">
+                <button type="button" onclick="copySingleGamingConfig(${item.idx})" class="btn-primary px-3 py-1.5 text-xs flex items-center gap-1.5 whitespace-nowrap">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                  <span>${escapeHtmlSafe(t.copyGaming)}</span>
+                </button>
+                <button type="button" onclick="showSingleGamingJson(${item.idx})" class="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 whitespace-nowrap">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                  <span>${escapeHtmlSafe(t.viewJson)}</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="py-3 px-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              <span class="text-xs font-mono font-bold tabular-nums pt-0.5 shrink-0" style="color: var(--accent);">${num}</span>
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-semibold truncate" style="color: var(--text-primary);" title="${escapeHtmlSafe(item.remark)}">${escapeHtmlSafe(item.remark)}</p>
+                <p class="text-[11px] font-mono tabular-nums truncate mt-0.5" style="color: var(--text-muted);">${escapeHtmlSafe(meta)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 justify-end">
+              <button type="button" onclick="copySingleConfig(${item.idx})" class="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                <span>${escapeHtmlSafe(t.copy)}</span>
+              </button>
+              ${canGame ? `<button type="button" onclick="showSingleGamingJson(${item.idx})" class="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 whitespace-nowrap" title="${escapeHtmlSafe(t.gamingFormatName)}"><span>${escapeHtmlSafe(t.fmtGaming)}</span></button>` : ''}
+              <button type="button" onclick="showSingleConfigQR(${item.idx})" class="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 whitespace-nowrap" title="${escapeHtmlSafe(t.qrTitle)}">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+                <span>${escapeHtmlSafe(t.qrBtn)}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copySingleConfig(idx) {
+      const item = (window.__loadedConfigs || [])[idx];
+      if (!item) return;
+      copyPlainText(item.uri, I18N[currentLang].copied);
+    }
+
+    function copySingleGamingConfig(idx) {
+      const item = (window.__loadedConfigs || [])[idx];
+      if (!item) return;
+      const obj = buildGamingConfigForItem(item);
+      if (!obj) return;
+      copyPlainText(JSON.stringify(obj, null, 2), I18N[currentLang].gamingCopied);
+    }
+
+    function showSingleGamingJson(idx) {
+      const item = (window.__loadedConfigs || [])[idx];
+      if (!item) return;
+      const obj = buildGamingConfigForItem(item);
+      if (!obj) return;
+      const titleEl = document.getElementById('json-modal-title');
+      const preEl = document.getElementById('json-modal-pre');
+      if (titleEl) titleEl.textContent = (item.remark || 'Config') + ' — Gaming JSON';
+      if (preEl) preEl.textContent = JSON.stringify(obj, null, 2);
+      const modal = document.getElementById('json-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => {
+        modal.style.opacity = '1';
+        modal.querySelector('.modal-card').style.transform = 'scale(1)';
+      });
+    }
+
+    function closeJsonModal() {
+      const modal = document.getElementById('json-modal');
+      if (!modal) return;
+      modal.style.opacity = '0';
+      modal.querySelector('.modal-card').style.transform = 'scale(0.95)';
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }, 200);
+    }
+
+    function copyJsonModalContent() {
+      const preEl = document.getElementById('json-modal-pre');
+      if (!preEl || !preEl.textContent) return;
+      copyPlainText(preEl.textContent, I18N[currentLang].gamingCopied);
+    }
+
+    function showSingleConfigQR(idx) {
+      const item = (window.__loadedConfigs || [])[idx];
+      if (!item) return;
+      showQRModal(item.uri);
+    }
+
+    function copyAllConfigs() {
+      const list = getFilteredConfigs();
+      if (list.length === 0) {
+        showToast(I18N[currentLang].configsEmpty);
+        return;
+      }
+      if (window.__configsOutputMode === 'gaming') {
+        const objs = list.map(buildGamingConfigForItem).filter(Boolean);
+        const payload = objs.length === 1 ? JSON.stringify(objs[0], null, 2) : JSON.stringify(objs, null, 2);
+        copyPlainText(payload, I18N[currentLang].allGamingCopied);
+        return;
+      }
+      copyPlainText(list.map(x => x.uri).join('\n'), I18N[currentLang].allConfigsCopied);
+    }
+
+    async function loadIndividualConfigs(showNotice) {
+      window.__configsState = 'loading';
+      renderIndividualConfigs();
+      try {
+        const rawInput = document.getElementById('link-raw');
+        let rawUrl = rawInput ? (rawInput.value || '').trim() : '';
+        if (!rawUrl || rawUrl.includes(TOK.syncRaw) || rawUrl.includes(TOK.syncNormal)) {
+          const normalLink = resolveSubscriptionUrl();
+          rawUrl = normalLink + (normalLink.includes('?') ? '&flag=raw' : '?flag=raw');
+        }
+        const res = await fetch(rawUrl, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const textVal = await res.text();
+        window.__loadedConfigs = parseConfigLines(textVal);
+        window.__configsState = window.__loadedConfigs.length > 0 ? 'ready' : 'empty';
+        renderIndividualConfigs();
+        if (showNotice) showToast(I18N[currentLang].refresh);
+      } catch (e) {
+        window.__loadedConfigs = [];
+        window.__configsState = 'error';
+        renderIndividualConfigs();
+        if (showNotice) showToast(I18N[currentLang].configsError);
+      }
+    }
+
+    async function fetchDecodedRawContent() {
+      if (Array.isArray(window.__loadedConfigs) && window.__loadedConfigs.length > 0) {
+        await copyPlainText(window.__loadedConfigs.map(x => x.uri).join('\n'), I18N[currentLang].decodedCopied);
+        return;
+      }
+      try {
+        const rawInput = document.getElementById('link-raw');
+        let rawUrl = rawInput ? rawInput.value : '';
+        if (!rawUrl || rawUrl.includes(TOK.syncRaw) || rawUrl.includes(TOK.syncNormal)) {
+          const normalLink = resolveSubscriptionUrl();
+          rawUrl = normalLink + (normalLink.includes('?') ? '&flag=raw' : '?flag=raw');
+        }
+        const res = await fetch(rawUrl);
+        if (!res.ok) throw new Error('Status ' + res.status);
+        const textVal = await res.text();
+        let decodedText = textVal;
+        if (!/^(vless|trojan|vmess|ss|hysteria2|hy2|tuic):\/\//im.test(textVal.trim())) {
+          decodedText = safeAtob(textVal.trim());
+        }
+        await copyPlainText(decodedText, I18N[currentLang].decodedCopied);
+      } catch (e) {
+        showToast(I18N[currentLang].decodedError + ': ' + e.message);
+      }
+    }
+
+    function showQRModal(url) {
+      const t = I18N[currentLang];
+      document.getElementById('qr-title').innerText = t.qrTitle;
+      document.getElementById('qr-text').innerText = url;
+      document.getElementById('qr-img').src = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(url);
+      const modal = document.getElementById('qr-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => {
+        modal.style.opacity = '1';
+        modal.querySelector('.modal-card').style.transform = 'scale(1)';
+      });
+    }
+
+    function closeQRModal() {
+      const modal = document.getElementById('qr-modal');
+      modal.style.opacity = '0';
+      modal.querySelector('.modal-card').style.transform = 'scale(0.95)';
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }, 200);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      const span = t.querySelector('span');
+      if (span) span.textContent = msg;
+      else t.textContent = msg;
+      t.style.opacity = '1';
+      t.style.transform = 'translate(-50%, 0)';
+      setTimeout(() => {
+        t.style.opacity = '0';
+        t.style.transform = 'translate(-50%, -16px)';
+      }, 2400);
+    }
+
+    function setupInputs(normalLink, userName) {
+      document.querySelectorAll('a').forEach(a => {
+        if (a.href.includes(TOK.syncNormalB64)) {
+          a.href = a.href.replace(TOK.syncNormalB64, safeBtoa(normalLink));
+        }
+        if (a.href.includes(TOK.syncNormal)) {
+          a.href = a.href.replace(TOK.syncNormal, encodeURIComponent(normalLink));
+        }
+        if (a.href.includes(TOK.userName)) {
+          a.href = a.href.replace(TOK.userName, encodeURIComponent(userName));
+        }
+      });
+
+      const v2rayngLink = document.getElementById('v2rayng-link');
+      if (v2rayngLink) {
+        const base64Url = normalLink + (normalLink.includes('?') ? '&flag=base64' : '?flag=base64');
+        v2rayngLink.href = 'v2rayng://install-sub?url=' + encodeURIComponent(base64Url) + '&name=' + encodeURIComponent(userName);
+      }
+
+      const sep = normalLink.includes('?') ? '&' : '?';
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+      setVal('link-normal', normalLink);
+      setVal('active-endpoint-display', normalLink);
+      setVal('link-raw-fmt', normalLink + sep + 'flag=raw');
+      setVal('link-base64-fmt', normalLink + sep + 'flag=base64');
+      setVal('link-singbox-fmt', normalLink + sep + 'flag=singbox');
+      setVal('link-clash-fmt', normalLink + sep + 'flag=clash');
+      setVal('link-v2rayn-fmt', normalLink + sep + 'flag=vjson');
+      setVal('link-gaming-fmt', normalLink + sep + 'flag=gaming');
+      setVal('link-raw', normalLink + sep + 'flag=raw');
+    }
+
+    async function hydrateFromApi() {
+      const mainEl = document.querySelector('main');
+      if (!mainEl) return;
+      const htmlSnapshot = mainEl.innerHTML;
+      if (!htmlSnapshot.includes(TOK.userName) && !htmlSnapshot.includes(TOK.syncNormal)) {
+        return;
+      }
+      try {
+        const normalLink = resolveSubscriptionUrl();
+        const jsonUrl = normalLink + (normalLink.includes('?') ? '&flag=json' : '?flag=json');
+        const res = await fetch(jsonUrl);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || !data.userName) return;
+        const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        mainEl.innerHTML = mainEl.innerHTML
+          .replace(new RegExp(TOK.userName, 'g'), esc(data.userName || 'Default'))
+          .replace(new RegExp(TOK.userId, 'g'), esc(data.userId || '00000000-0000-0000-0000-000000000000'))
+          .replace(new RegExp(TOK.expiryDate, 'g'), esc(data.expiryDate || 'Unlimited'))
+          .replace(new RegExp(TOK.statusCode, 'g'), esc(data.statusCode || 'active'))
+          .replace(new RegExp(TOK.totalGb, 'g'), esc(data.totalGb || '0.00'))
+          .replace(new RegExp(TOK.limitTotalGb, 'g'), esc(data.limitTotalGb || 'Unlimited'))
+          .replace(new RegExp(TOK.dailyGb, 'g'), esc(data.dailyGb || '0.00'))
+          .replace(new RegExp(TOK.limitDailyGb, 'g'), esc(data.limitDailyGb || 'Unlimited'))
+          .replace(new RegExp(TOK.syncNormalB64, 'g'), esc(data.syncNormalBase64 || safeBtoa(normalLink)))
+          .replace(new RegExp(TOK.syncNormal, 'g'), esc(data.syncNormal || normalLink))
+          .replace(new RegExp(TOK.syncRaw, 'g'), esc(data.syncRaw || (normalLink + '&flag=raw')));
+        applyLang();
+        setupInputs(data.syncNormal || normalLink, data.userName || 'Default');
+        updateRings();
+        initSmoothScrollEffects();
+      } catch (e) {}
+    }
+
+    function initSmoothScrollEffects() {
+      const progress = document.getElementById('scroll-progress');
+      if (!window.__magnusSubScrollBound) {
+        window.__magnusSubScrollBound = true;
+        const onScroll = () => {
+          if (!progress) return;
+          const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+          const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+          progress.style.transform = 'scaleX(' + ratio + ')';
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+      }
+
+      document.documentElement.classList.add('reveal-ready');
+      const revealEls = document.querySelectorAll('[data-reveal]');
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((entry, idx) => {
+            if (entry.isIntersecting) {
+              entry.target.style.transitionDelay = Math.min(idx * 55, 220) + 'ms';
+              entry.target.classList.add('is-visible');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.01 });
+        revealEls.forEach(el => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= window.innerHeight * 0.98) {
+            el.classList.add('is-visible');
+          } else {
+            io.observe(el);
+          }
+        });
+        setTimeout(() => {
+          document.querySelectorAll('[data-reveal]:not(.is-visible)').forEach(el => {
+            el.classList.add('is-visible');
+          });
+        }, 700);
+      } else {
+        revealEls.forEach(el => el.classList.add('is-visible'));
+      }
+    }
+
+    fetch('https://api.ipify.org?format=json')
+      .then(r => r.json())
+      .then(data => {
+        const ipEl = document.getElementById('client-ip');
+        if (ipEl) ipEl.textContent = data.ip;
+      })
+      .catch(() => {
+        const ipEl = document.getElementById('client-ip');
+        if (ipEl) ipEl.textContent = 'Unknown';
+      });
+
+    (function init() {
+      try {
+        const savedTheme = localStorage.getItem('magnus-sub-theme');
+        if (savedTheme) isDark = savedTheme === 'dark';
+      } catch (e) {}
+      try {
+        const savedLang = localStorage.getItem('magnus-sub-lang') || localStorage.getItem('lang');
+        if (savedLang && I18N[savedLang]) currentLang = savedLang;
+      } catch (e) {}
+      applyTheme();
+      applyLang();
+      initSmoothScrollEffects();
+      const normalLink = resolveSubscriptionUrl();
+      setupInputs(normalLink, getSsrUserName());
+      requestAnimationFrame(updateRings);
+      loadIndividualConfigs(false);
+      hydrateFromApi().then(() => loadIndividualConfigs(false));
+    })();
+  </script>
+</body>
+</html>

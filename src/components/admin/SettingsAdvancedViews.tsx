@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -548,13 +549,19 @@ export function AdvancedView({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {cards.map((card) => {
+          {cards.map((card, idx) => {
             const Icon = card.icon;
             return (
-              <button
+              <motion.button
                 key={card.id}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.12 }}
+                whileHover={{ y: -4 }}
+                whileTap={{ scale: 0.985 }}
+                transition={{ duration: 0.28, delay: idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
                 onClick={() => setActiveSection(card.id)}
-                className="glass-panel rounded-2xl p-5 text-start flex flex-col justify-between gap-4 hover:border-blue-500/45 hover:-translate-y-0.5 transition-all cursor-pointer group"
+                className="glass-panel rounded-2xl p-5 text-start flex flex-col justify-between gap-4 hover:border-blue-500/45 transition-colors cursor-pointer group"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
@@ -580,7 +587,7 @@ export function AdvancedView({
                     {isFa ? 'مدیریت' : 'Open'}
                   </span>
                 </div>
-              </button>
+              </motion.button>
             );
           })}
         </div>
@@ -593,7 +600,13 @@ export function AdvancedView({
   const BackIcon = isFa ? ArrowRight : ArrowLeft;
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <motion.div
+      key={activeSection}
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+      className="space-y-6 max-w-4xl"
+    >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <button
@@ -1023,7 +1036,7 @@ export function AdvancedView({
           </div>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }
 

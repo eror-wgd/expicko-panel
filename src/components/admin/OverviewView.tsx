@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Area,
   AreaChart,
@@ -177,10 +178,18 @@ export function OverviewView({
 
       {/* 4-Column KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {kpis.map((item) => {
+        {kpis.map((item, idx) => {
           const Icon = item.icon;
           return (
-            <div key={item.label} className="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-3">
+            <motion.div
+              key={item.label}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              whileHover={{ y: -3 }}
+              transition={{ duration: 0.3, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+              className="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-3"
+            >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-[var(--text-muted)]">{item.label}</span>
                 <Icon className={`h-4 w-4 ${item.accent}`} />
@@ -191,14 +200,20 @@ export function OverviewView({
                 </div>
                 <div className="text-xs text-[var(--text-secondary)] mt-1">{item.sub}</div>
               </div>
-            </div>
+            </motion.div>
           );
         })}
       </div>
 
       {/* Main Analytics Split: Traffic Trend + User Status Donut */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-        <div className="glass-panel rounded-2xl p-5 xl:col-span-2 flex flex-col">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.1 }}
+          transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+          className="glass-panel rounded-2xl p-5 xl:col-span-2 flex flex-col"
+        >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
             <div>
               <h3 className="text-base font-bold text-[var(--text-primary)]">
@@ -296,16 +311,22 @@ export function OverviewView({
                       fontSize: 12,
                     }}
                   />
-                  <Area type="monotone" dataKey="downloadGb" name="Download (GB)" stroke="#3b82f6" strokeWidth={2.5} fill="url(#dlGrad)" />
-                  <Area type="monotone" dataKey="uploadGb" name="Upload (GB)" stroke="#10b981" strokeWidth={2} fill="url(#ulGrad)" />
+                  <Area type="monotone" dataKey="downloadGb" name="Download (GB)" stroke="#38bdf8" strokeWidth={2.75} fill="url(#dlGrad)" style={{ filter: 'drop-shadow(0 0 8px rgba(56,189,248,0.55))' }} />
+                  <Area type="monotone" dataKey="uploadGb" name="Upload (GB)" stroke="#34d399" strokeWidth={2.25} fill="url(#ulGrad)" style={{ filter: 'drop-shadow(0 0 6px rgba(52,211,153,0.45))' }} />
                 </AreaChart>
               )}
             </ResponsiveContainer>
           </div>
-        </div>
+        </motion.div>
 
         {/* Status Distribution Donut */}
-        <div className="glass-panel rounded-2xl p-5 flex flex-col justify-between">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.1 }}
+          transition={{ duration: 0.38, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+          className="glass-panel rounded-2xl p-5 flex flex-col justify-between"
+        >
           <div>
             <h3 className="text-base font-bold text-[var(--text-primary)]">
               {isFa ? 'وضعیت کاربران' : 'Subscriber Status'}
@@ -356,12 +377,18 @@ export function OverviewView({
               </div>
             ))}
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* Bottom Row: Top Consumers + Hourly Load */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="glass-panel rounded-2xl p-5">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+          className="glass-panel rounded-2xl p-5"
+        >
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-base font-bold text-[var(--text-primary)]">
               {isFa ? 'پرمصرف‌ترین کاربران' : 'Top Consumers'}
@@ -397,9 +424,15 @@ export function OverviewView({
               );
             })}
           </div>
-        </div>
+        </motion.div>
 
-        <div className="glass-panel rounded-2xl p-5">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.36, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+          className="glass-panel rounded-2xl p-5"
+        >
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-base font-bold text-[var(--text-primary)]">
@@ -436,7 +469,7 @@ export function OverviewView({
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

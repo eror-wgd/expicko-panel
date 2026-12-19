@@ -266,21 +266,29 @@ export function SubscriptionPortal({
               <AreaChart data={cumulativeSeries} margin={{ top: 16, right: 18, left: -8, bottom: 0 }}>
                 <defs>
                   <linearGradient id="heroUseGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.52} />
-                    <stop offset="65%" stopColor="#0ea5e9" stopOpacity={0.18} />
-                    <stop offset="100%" stopColor="#0ea5e9" stopOpacity={0.02} />
+                    <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.46} />
+                    <stop offset="65%" stopColor="#0ea5e9" stopOpacity={0.14} />
+                    <stop offset="100%" stopColor="#0ea5e9" stopOpacity={0.01} />
                   </linearGradient>
+                  <filter id="heroGlow" x="-15%" y="-35%" width="130%" height="170%">
+                    <feGaussianBlur stdDeviation="4" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
-                <XAxis dataKey="day" tick={{ fill: 'var(--chart-text)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 4" stroke="rgba(148, 163, 184, 0.1)" vertical={false} />
+                <XAxis dataKey="day" tick={{ fill: 'rgba(148, 163, 184, 0.42)', fontSize: 10 }} axisLine={false} tickLine={false} />
                 <YAxis
-                  tick={{ fill: 'var(--chart-text)', fontSize: 11 }}
+                  tick={{ fill: 'rgba(148, 163, 184, 0.36)', fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                   unit="G"
                   domain={[0, user.totalLimitGb > 0 ? Math.max(user.totalLimitGb, user.usedTotalGb) : 'auto']}
                 />
                 <Tooltip
+                  cursor={{ stroke: 'rgba(148,163,184,0.22)', strokeDasharray: '3 3' }}
                   contentStyle={{
                     background: 'rgba(15, 23, 42, 0.94)',
                     border: '1px solid rgba(255,255,255,0.14)',
@@ -292,13 +300,13 @@ export function SubscriptionPortal({
                 {user.totalLimitGb > 0 && (
                   <ReferenceLine
                     y={user.totalLimitGb}
-                    stroke="#f43f5e"
+                    stroke="rgba(244, 63, 94, 0.55)"
                     strokeDasharray="6 4"
                     label={{
                       value: `Limit ${user.totalLimitGb} GB`,
                       position: 'insideTopRight',
-                      fill: '#fb7185',
-                      fontSize: 11,
+                      fill: 'rgba(251, 113, 133, 0.72)',
+                      fontSize: 10,
                     }}
                   />
                 )}
@@ -307,8 +315,10 @@ export function SubscriptionPortal({
                   dataKey="cumulativeGb"
                   name="Total Used (GB)"
                   stroke="#38bdf8"
-                  strokeWidth={3}
+                  strokeWidth={3.25}
                   fill="url(#heroUseGrad)"
+                  filter="url(#heroGlow)"
+                  activeDot={{ r: 5, fill: '#38bdf8', stroke: '#ffffff', strokeWidth: 2 }}
                 />
               </AreaChart>
             )}

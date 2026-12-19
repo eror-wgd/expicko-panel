@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import {
   Activity,
   Bot,
@@ -58,6 +58,8 @@ import { DeployerView } from './components/DeployerView';
 const STORAGE_KEY = 'expicko_panel_state_v4';
 
 export default function App() {
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
   const [lang, setLang] = useState<Lang>('fa');
   const [theme, setTheme] = useState<Theme>('dark');
   const [workspace, setWorkspace] = useState<AppWorkspace>('admin');
@@ -307,7 +309,11 @@ export default function App() {
 
       <div className="relative z-10 flex min-h-screen flex-col">
         {/* Clean 3-Zone Top Bar */}
-        <header className="sticky top-0 z-30 glass-panel border-b border-[var(--glass-border)] px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
+        <header className="sticky top-0 z-30 glass-panel border-b border-[var(--glass-border)] px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8 relative">
+          <motion.div
+            style={{ scaleX: smoothProgress, transformOrigin: isFa ? '100% 50%' : '0% 50%' }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 shadow-[0_0_12px_rgba(56,189,248,0.65)]"
+          />
           <div className="flex items-center gap-3 shrink-0">
             {workspace === 'admin' && (
               <button

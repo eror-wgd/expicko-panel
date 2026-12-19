@@ -1,4 +1,14 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import {
   ChevronDown,
   Copy,
@@ -257,21 +267,50 @@ export function UsersView({
         </div>
       </div>
 
-      {/* Subscriber Cards Grid with Horizontal Usage Charts */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {filteredUsers.map((u) => {
+      {/* Subscriber Cards Grid with Glowing Area Usage Charts */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        {filteredUsers.map((u, idx) => {
           const st = getStatusLabel(u);
           const totalPct =
             u.totalLimitGb > 0 ? Math.min(100, Math.round((u.usedTotalGb / u.totalLimitGb) * 100)) : 24;
-          const dlPct = Math.round(totalPct * 0.78);
-          const ulPct = Math.max(0, totalPct - dlPct);
-          const dailyPct =
-            u.dailyLimitGb > 0 ? Math.min(100, Math.round((u.usedTodayGb / u.dailyLimitGb) * 100)) : 16;
           const remainingGb =
             u.totalLimitGb > 0 ? Math.max(0, u.totalLimitGb - u.usedTotalGb).toFixed(1) : '∞';
+          const dailyPct =
+            u.dailyLimitGb > 0 ? Math.min(100, Math.round((u.usedTodayGb / u.dailyLimitGb) * 100)) : 16;
+
+          const chartColor =
+            u.disabledReason === 'quota' || u.disabledReason === 'expired' || totalPct > 90
+              ? '#fb7185'
+              : u.isPaused || totalPct > 70
+                ? '#fbbf24'
+                : '#38bdf8';
+          const glowColor =
+            u.disabledReason === 'quota' || u.disabledReason === 'expired' || totalPct > 90
+              ? '#f43f5e'
+              : u.isPaused || totalPct > 70
+                ? '#f59e0b'
+                : '#0ea5e9';
+          const safeId = u.id.replace(/[^a-zA-Z0-9_-]/g, '');
+          const gradId = `u-grad-${safeId}`;
+          const glowId = `u-glow-${safeId}`;
+
+          const chartData = u.dailyHistory.map((d) => ({
+            day: d.day,
+            total: Number((d.downloadGb + d.uploadGb).toFixed(2)),
+            dl: d.downloadGb,
+            ul: d.uploadGb,
+          }));
 
           return (
-            <div key={u.id} className="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <motion.div
+              key={u.id}
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.12 }}
+              whileHover={{ y: -3 }}
+              transition={{ duration: 0.32, delay: Math.min(idx * 0.05, 0.25), ease: [0.16, 1, 0.3, 1] }}
+              className="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-white/25 transition-colors"
+            >
               {/* Card Header */}
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -284,77 +323,91 @@ export function UsersView({
                 <span className={`text-xs font-semibold whitespace-nowrap shrink-0 ${st.cls}`}>{st.text}</span>
               </div>
 
-              {/* Horizontal Consumption Chart */}
-              <div className="glass-subtle rounded-xl p-3.5 space-y-3">
-                <div className="space-y-1.5">
-                  <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="font-semibold text-[var(--text-secondary)]">
-                      {isFa ? 'مصرف کل' : 'Total Usage'}
+              {/* Glowing Area Chart (dimmed axes & grid, vivid glowing primary curve) */}
+              <div className="glass-subtle rounded-xl p-3.5 space-y-2.5">
+                <div className="flex items-baseline justify-between gap-2 text-xs px-0.5">
+                  <span className="font-medium text-[var(--text-muted)]">
+                    {isFa ? 'روند مصرف (۱۴ روزه)' : '14-Day Usage Flow'}
+                  </span>
+                  <span className="font-mono-num text-[var(--text-primary)] font-bold">
+                    {u.usedTotalGb.toFixed(1)}
+                    <span className="text-[var(--text-muted)] font-normal">
+                      {' '}
+                      / {u.totalLimitGb > 0 ? `${u.totalLimitGb} GB` : '∞'}
                     </span>
-                    <span className="font-mono-num text-[var(--text-primary)] font-bold">
-                      {u.usedTotalGb.toFixed(1)}
-                      <span className="text-[var(--text-muted)] font-normal">
-                        {' '}
-                        / {u.totalLimitGb > 0 ? `${u.totalLimitGb} GB` : '∞'}
-                      </span>
-                    </span>
-                  </div>
-
-                  {/* Primary Horizontal Stacked Bar Chart */}
-                  <div
-                    dir="ltr"
-                    className="h-3.5 w-full rounded-lg bg-slate-500/20 overflow-hidden flex"
-                    role="progressbar"
-                    aria-valuenow={totalPct}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                  >
-                    <div
-                      className={`h-full transition-all duration-300 ${
-                        totalPct > 90
-                          ? 'bg-rose-500'
-                          : totalPct > 70
-                            ? 'bg-amber-500'
-                            : 'bg-blue-500'
-                      }`}
-                      style={{ width: `${dlPct}%` }}
-                    />
-                    <div
-                      className={`h-full transition-all duration-300 ${
-                        totalPct > 90
-                          ? 'bg-rose-300'
-                          : totalPct > 70
-                            ? 'bg-amber-300'
-                            : 'bg-cyan-400'
-                      }`}
-                      style={{ width: `${ulPct}%` }}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px] font-mono-num text-[var(--text-muted)]">
-                    <span>{totalPct}%</span>
-                    <span>
-                      {isFa ? `باقی‌مانده ${remainingGb} GB` : `${remainingGb} GB left`}
-                    </span>
-                  </div>
+                  </span>
                 </div>
 
-                {/* Secondary Horizontal Daily Quota Bar */}
-                <div className="space-y-1 pt-2 border-t border-[var(--glass-border)]">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-[var(--text-muted)]">{isFa ? 'مصرف امروز' : 'Today'}</span>
-                    <span className="font-mono-num text-[var(--text-secondary)]">
-                      {u.usedTodayGb.toFixed(2)} / {u.dailyLimitGb > 0 ? `${u.dailyLimitGb} GB` : '∞'} ({dailyPct}%)
-                    </span>
-                  </div>
-                  <div dir="ltr" className="h-1.5 w-full rounded-full bg-slate-500/20 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${
-                        dailyPct >= 100 ? 'bg-rose-500' : 'bg-emerald-500'
-                      }`}
-                      style={{ width: `${dailyPct}%` }}
-                    />
-                  </div>
+                <div className="h-[118px] w-full" dir="ltr">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={chartData} margin={{ top: 8, right: 6, left: -26, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={chartColor} stopOpacity={0.38} />
+                          <stop offset="85%" stopColor={glowColor} stopOpacity={0.04} />
+                          <stop offset="100%" stopColor={glowColor} stopOpacity={0} />
+                        </linearGradient>
+                        <filter id={glowId} x="-15%" y="-35%" width="130%" height="170%">
+                          <feGaussianBlur stdDeviation="3.2" result="blur" />
+                          <feMerge>
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                          </feMerge>
+                        </filter>
+                      </defs>
+                      <CartesianGrid
+                        strokeDasharray="3 4"
+                        stroke="rgba(148, 163, 184, 0.1)"
+                        vertical={false}
+                      />
+                      <XAxis
+                        dataKey="day"
+                        tick={{ fill: 'rgba(148, 163, 184, 0.4)', fontSize: 9 }}
+                        axisLine={false}
+                        tickLine={false}
+                        interval="preserveStartEnd"
+                        minTickGap={28}
+                      />
+                      <YAxis
+                        tick={{ fill: 'rgba(148, 163, 184, 0.34)', fontSize: 9 }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={36}
+                      />
+                      <Tooltip
+                        cursor={{ stroke: 'rgba(148,163,184,0.22)', strokeDasharray: '3 3' }}
+                        contentStyle={{
+                          background: 'rgba(9, 14, 26, 0.92)',
+                          border: '1px solid rgba(255,255,255,0.12)',
+                          borderRadius: 10,
+                          color: '#f8fafc',
+                          fontSize: 11,
+                          padding: '6px 10px',
+                        }}
+                        formatter={(val) => [`${val} GB`, isFa ? 'مصرف' : 'Usage']}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="total"
+                        stroke={chartColor}
+                        strokeWidth={2.75}
+                        fill={`url(#${gradId})`}
+                        filter={`url(#${glowId})`}
+                        isAnimationActive={true}
+                        animationDuration={700}
+                        activeDot={{ r: 4, fill: chartColor, stroke: '#ffffff', strokeWidth: 1.5 }}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] font-mono-num text-[var(--text-muted)] pt-1.5 border-t border-[var(--glass-border)]">
+                  <span>
+                    {totalPct}% · {isFa ? `باقی ${remainingGb} GB` : `${remainingGb} GB left`}
+                  </span>
+                  <span>
+                    {isFa ? 'امروز' : 'Today'} {u.usedTodayGb.toFixed(1)}/{u.dailyLimitGb || '∞'}G ({dailyPct}%)
+                  </span>
                 </div>
               </div>
 
@@ -422,7 +475,7 @@ export function UsersView({
                   </button>
                 </div>
               </div>
-            </div>
+            </motion.div>
           );
         })}
 
